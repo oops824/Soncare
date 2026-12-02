@@ -117,29 +117,36 @@ footer{color:var(--soft);font-size:13px;padding-block:20px 32px;border-top:1px s
     </section>
   </div>
 </main>
-<footer class="band"><div class="wrap">날씨: Open-Meteo 예보. 체감온도는 기온 10℃ 이하·바람 1.3m/s 이상이면 기상청 체감온도식(바람냉각), 그 외엔 습도·바람을 반영한 체감온도를 써요. 아이 컨디션과 실내 온도에 따라 한 겹씩 조절해 주세요.</div></footer>
+<footer class="band"><div class="wrap">날씨: 기상청 단기예보(공공데이터포털). <span id="src"></span> 체감온도는 기상청 기준으로, 기온 10℃ 이하·바람 1.3m/s 이상이면 겨울철 바람냉각식, 5~9월엔 습도를 반영한 여름철 식을 써요. 아이 컨디션과 실내 온도에 따라 한 겹씩 조절해 주세요.</div></footer>
 <script>
 {
 const CITIES={gwangyang:{name:'광양',lat:34.94,lon:127.70,base:7},gwangju:{name:'광주',lat:35.16,lon:126.85,base:5},gimhae:{name:'김해',lat:35.23,lon:128.89,base:8}};
 const SEGS=[{k:'am',name:'오전',range:'9–12시',hrs:[9,10,11]},{k:'noon',name:'낮',range:'12–15시',hrs:[12,13,14]},{k:'pm',name:'오후',range:'15–18시',hrs:[15,16,17,18]}];
-const st={city:'gwangyang',day:new Date().getHours()>=18?1:0,seg:0,data:{},sample:false};
+const st={city:'gwangyang',day:new Date(Date.now()+9*3600e3).getUTCHours()>=18?1:0,seg:0,data:{},sample:false};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* 날씨 분류 */
-function kind(code,pp){
-  if([71,73,75,77,85,86].includes(code))return 'snow';
-  if((code>=51&&code<=67)||(code>=80&&code<=82)||code>=95||pp>=60)return 'rain';
-  if(code>=3||code===45||code===48)return 'cloud';
+/* 기상청 단기예보: SKY 1 맑음·3 구름많음·4 흐림, PTY 0 없음·1 비·2 비/눈·3 눈·4 소나기 */
+function kind(sky,pty){
+  if(pty===3)return 'snow';
+  if(pty===1||pty===2||pty===4)return 'rain';
+  if(sky>=3)return 'cloud';
   return 'sun';
 }
 const KNAME={sun:'맑음',cloud:'흐림',rain:'비',snow:'눈'};
-function feels(t,v,app){
+/* 기상청 체감온도: 겨울철(기온 10℃ 이하, 풍속 1.3m/s 이상) 바람냉각식, 여름철(5~9월) 습구온도식 */
+function feels(t,v,reh,month){
   if(t<=10&&v>=1.3){const V=Math.pow(v*3.6,0.16);return 13.12+0.6215*t-11.37*V+0.3965*t*V}
-  return app??t;
+  if(month>=5&&month<=9&&reh!=null){
+    const tw=t*Math.atan(0.151977*Math.sqrt(reh+8.313659))+Math.atan(t+reh)-Math.atan(reh-1.67633)+0.00391838*Math.pow(reh,1.5)*Math.atan(0.023101*reh)-4.686035;
+    return -0.2442+0.55399*tw+0.45535*t-0.0022*tw*tw+0.00278*tw*t+3.0;
+  }
+  return t;
 }
+function kstDate(off){const d=new Date(Date.now()+9*3600e3+off*864e5);return d.toISOString().slice(0,10).replace(/-/g,'')}
 
-/* 예시 데이터 (실시간 날씨를 못 불러올 때) */
+/* 예시 데이터 (기상청 데이터를 못 불러올 때) */
 function sample(key){
   const c=CITIES[key],days=[];
   for(let d=0;d<2;d++){
@@ -147,27 +154,19 @@ function sample(key){
     for(let h=9;h<=18;h++){
       const t=c.base+(d?-2:0)+6*Math.sin(Math.PI*(h-7)/14)-(h>16?1.5:0);
       const v=d?4+Math.sin(h)*1.5:2.2+(h-9)*.35;
-      const code=d?(h<13?61:3):(h<14?0:h<16?2:3);
-      const pp=d?(h<13?80:40):(h<14?0:20);
-      hrs.push({h,t,v,code,pp,app:t-1.5});
+      hrs.push({h,t,v,sky:d?4:(h<14?1:h<16?3:4),pty:d&&h<13?1:0,pop:d?(h<13?80:40):(h<14?0:20),reh:60});
     }
     days.push(hrs);
   }
   return days;
 }
+let KMA=null;
 async function load(key){
   if(st.data[key])return st.data[key];
-  const c=CITIES[key];
-  const url=`https://api.open-meteo.com/v1/forecast?latitude=${c.lat}&longitude=${c.lon}&hourly=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,precipitation_probability&wind_speed_unit=ms&timezone=Asia%2FSeoul&forecast_days=2`;
   try{
-    const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),7000);
-    const r=await fetch(url,{signal:ctl.signal});clearTimeout(to);
-    if(!r.ok)throw 0;
-    const j=await r.json(),H=j.hourly,days=[[],[]];
-    H.time.forEach((tm,i)=>{
-      const d=i<24?0:1,h=+tm.slice(11,13);
-      if(h>=9&&h<=18)days[d].push({h,t:H.temperature_2m[i],v:H.wind_speed_10m[i],code:H.weather_code[i],pp:H.precipitation_probability[i]??0,app:H.apparent_temperature[i]});
-    });
+    if(!KMA){const r=await fetch('data/weather.json',{cache:'no-store'});if(!r.ok)throw 0;KMA=await r.json()}
+    const c=KMA.cities[key],days=[0,1].map(o=>(c.days[kstDate(o)]||[]).filter(x=>x.h>=9&&x.h<=18));
+    if(days.some(d=>d.length<10))throw 0;
     st.sample=false;return st.data[key]=days;
   }catch(e){st.sample=true;return st.data[key]=sample(key)}
 }
@@ -285,22 +284,23 @@ const r1=x=>Math.round(x);
 const jo=(w,a,b)=>{const c=w.charCodeAt(w.length-1);return w+((c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28)?a:b)};
 function segStats(hrs,seg){
   const a=hrs.filter(x=>seg.hrs.includes(x.h));
-  const ks=a.map(x=>kind(x.code,x.pp));
+  const ks=a.map(x=>kind(x.sky,x.pty));
   const kd=ks.includes('snow')?'snow':ks.includes('rain')?'rain':ks.filter(k=>k==='cloud').length*2>ks.length?'cloud':'sun';
-  return {fmin:Math.min(...a.map(x=>x.f)),fmax:Math.max(...a.map(x=>x.f)),tmin:Math.min(...a.map(x=>x.t)),tmax:Math.max(...a.map(x=>x.t)),wind:Math.max(...a.map(x=>x.v)),pp:Math.max(...a.map(x=>x.pp)),kind:kd};
+  return {fmin:Math.min(...a.map(x=>x.f)),fmax:Math.max(...a.map(x=>x.f)),tmin:Math.min(...a.map(x=>x.t)),tmax:Math.max(...a.map(x=>x.t)),wind:Math.max(...a.map(x=>x.v)),pp:Math.max(...a.map(x=>x.pop)),kind:kd};
 }
 const table=rows=>`<div class="scroll"><table class="stack"><thead><tr><th>부위</th><th>종류</th><th>길이</th><th>재질</th></tr></thead><tbody>${rows.map(r=>`<tr><td data-l="부위">${esc(r[0])}</td><td data-l="종류">${esc(r[1])}</td><td data-l="길이">${esc(r[2])}</td><td data-l="재질">${esc(r[3])}</td></tr>`).join('')}</tbody></table></div>`;
 
-function dateLabel(d){const t=new Date();t.setDate(t.getDate()+d);return `${t.getMonth()+1}월 ${t.getDate()}일 ${'일월화수목금토'[t.getDay()]}요일`}
+function dateLabel(d){const k=kstDate(d),t=new Date(Date.UTC(+k.slice(0,4),+k.slice(4,6)-1,+k.slice(6,8)));return `${t.getUTCMonth()+1}월 ${t.getUTCDate()}일 ${'일월화수목금토'[t.getUTCDay()]}요일`}
 
 function render(){
   $('cities').innerHTML=Object.entries(CITIES).map(([k,c])=>`<button aria-pressed="${k===st.city}" data-c="${k}">${c.name}</button>`).join('');
   $('days').innerHTML=['오늘','내일'].map((n,i)=>`<button aria-pressed="${i===st.day}" data-d="${i}">${n}</button>`).join('');
   const days=st.data[st.city];if(!days)return;
-  const hrs=days[st.day].map(x=>({...x,f:feels(x.t,x.v,x.app)}));
+  const hrs=days[st.day].map(x=>({...x,f:feels(x.t,x.v,x.reh,+kstDate(st.day).slice(4,6))}));
   const segs=SEGS.map(s=>({...s,...segStats(hrs,s)}));
   const note=$('note');note.hidden=!st.sample;
-  note.textContent='실시간 날씨를 불러오지 못해 예시 날씨로 보여드리고 있어요. 인터넷에 올린 사이트에서는 실제 예보가 나와요.';
+  note.textContent='기상청 예보를 불러오지 못해 예시 날씨로 보여드리고 있어요. GitHub에 올린 사이트에서는 기상청 단기예보가 나와요.';
+  $('src').textContent=!st.sample&&KMA?`기상청 단기예보 ${+KMA.base.slice(4,6)}월 ${+KMA.base.slice(6,8)}일 ${+KMA.base.slice(8,10)}시 발표 기준.`:'';
   const city=CITIES[st.city].name,fmin=Math.min(...segs.map(s=>s.fmin)),fmax=Math.max(...segs.map(s=>s.fmax));
   const cold=segs.reduce((a,b)=>b.fmin<a.fmin?b:a),warm=segs.reduce((a,b)=>b.fmax>a.fmax?b:a);
   const o0=outfit(cold),o1=outfit(warm),wet=segs.find(s=>s.kind==='rain'||s.kind==='snow');
@@ -312,9 +312,9 @@ function render(){
   if(wet)msg+=` ${wet.name}에 ${KNAME[wet.kind]} 소식이 있어 우산과 장화를 챙겨 주세요.`;
   $('sumP').textContent=msg;
   const avgW=hrs.reduce((a,x)=>a+x.v,0)/hrs.length;
-  $('kpis').innerHTML=[['가장 낮은 체감',r1(fmin)+'℃'],['가장 높은 기온',r1(Math.max(...hrs.map(x=>x.t)))+'℃'],['평균 바람',avgW.toFixed(1)+'m/s'],['최대 강수확률',Math.max(...hrs.map(x=>x.pp))+'%']].map(k=>`<div class="kpi"><span>${k[0]}</span><b class="num">${k[1]}</b></div>`).join('');
+  $('kpis').innerHTML=[['가장 낮은 체감',r1(fmin)+'℃'],['가장 높은 기온',r1(Math.max(...hrs.map(x=>x.t)))+'℃'],['평균 바람',avgW.toFixed(1)+'m/s'],['최대 강수확률',Math.max(...hrs.map(x=>x.pop))+'%']].map(k=>`<div class="kpi"><span>${k[0]}</span><b class="num">${k[1]}</b></div>`).join('');
   const sel=segs[st.seg];
-  $('hours').innerHTML=hrs.map(x=>`<div class="h${sel.hrs.includes(x.h)?' on':''}"><div class="t">${x.h}시</div>${icon(kind(x.code,x.pp))}<div class="f">${r1(x.f)}°</div><div>기온 ${r1(x.t)}°</div><div>${x.v.toFixed(1)}m/s</div></div>`).join('');
+  $('hours').innerHTML=hrs.map(x=>`<div class="h${sel.hrs.includes(x.h)?' on':''}"><div class="t">${x.h}시</div>${icon(kind(x.sky,x.pty))}<div class="f">${r1(x.f)}°</div><div>기온 ${r1(x.t)}°</div><div>${x.v.toFixed(1)}m/s</div></div>`).join('');
   $('tabs').innerHTML=segs.map((s,i)=>`<button role="tab" aria-selected="${i===st.seg}" data-s="${i}"><b>${s.name} ${KNAME[s.kind]}</b><small>${s.range} · 체감 ${r1(s.fmin)}~${r1(s.fmax)}℃</small></button>`).join('');
   const o=outfit(sel);
   $('detail').innerHTML=`<div class="wx"><span>${sel.range}</span><span>${KNAME[sel.kind]}</span><span>기온 ${r1(sel.tmin)}~${r1(sel.tmax)}℃</span><span>체감 ${r1(sel.fmin)}℃부터</span><span>바람 최대 ${sel.wind.toFixed(1)}m/s</span><span>강수확률 ${sel.pp}%</span></div>
@@ -331,7 +331,7 @@ document.addEventListener('click',async e=>{
   else if(b.dataset.d){st.day=+b.dataset.d;render()}
   else if(b.dataset.s){st.seg=+b.dataset.s;render()}
 });
-const h=new Date().getHours();st.seg=st.day===0&&h>=15?2:st.day===0&&h>=12?1:0;
+const h=new Date(Date.now()+9*3600e3).getUTCHours();st.seg=st.day===0&&h>=15?2:st.day===0&&h>=12?1:0;
 render();load(st.city).then(render);
 }
 </script>
