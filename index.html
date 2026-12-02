@@ -98,7 +98,7 @@ footer{color:var(--soft);font-size:13px;padding-block:20px 32px;border-top:1px s
 </header>
 <main class="band">
   <div class="wrap grid">
-    <section class="stage" aria-label="추천 옷을 입은 7세 아이">
+    <section class="stage" aria-label="추천 옷을 입은 7세 아이와 돌 아기">
       <div class="fig" id="fig"></div>
       <div class="cap"><b id="capT">불러오는 중</b><p id="capP">날씨를 확인하고 있어요.</p></div>
     </section>
@@ -205,7 +205,7 @@ function outfit(seg){
     rows.push(['비옷','레인코트',f<9?'무릎 길이(패딩 위에)':'엉덩이~무릎','PU·나일론 방수']);
     rows.push(['신발','장화','종아리','고무']);
     rows.push(['소품','투명 우산','—','비닐']);
-    if(k.doll.outer==='none'||k.doll.outer==='wind'||k.doll.outer==='jacket')k.doll.outer='rain';
+    k.doll.outer='rain';
     k.doll.shoes='boots';k.doll.umb=true;k.doll.hat=k.doll.hat==='beanie'?'beanie':null;
     tips.push(seg.kind==='snow'?'눈이 와요. 방수 장갑과 여벌 양말을 챙겨 주세요.':'비 소식이 있어요. 바지는 9부나 밑단을 접어 젖지 않게 하고 여벌 양말을 챙겨 주세요.');
   }else rows.push(k.shoes);
@@ -217,11 +217,34 @@ function outfit(seg){
   if(wet)brows.push(['소품','유모차 레인커버','—','방수 비닐']);
   const btips=['돌 아기는 오래 앉아 있거나 안겨 있어서 같은 날씨에도 한 겹 더 입혀요. 목 뒤를 만져 땀이 나면 한 겹 벗겨 주세요.'];
   if(seg.wind>=4&&f<15)btips.push('바람이 있어 유모차 커버나 블랭킷으로 얼굴 쪽 바람을 막아 주세요.');
-  return {kid:rows,tips,baby:brows,btips,doll:k.doll};
+  const bi=BABY.indexOf(b);
+  const bdoll={sleeve:bi<2?'short':'long',legs:bi<1?'bare':'covered',suit:['#fff3c4','#ffe0d0','#ffd6e2','#d9ecff','#ffe7a8','#c9ead9','#ff9e86','#f08a6e'][bi],puffy:bi>=6,vest:bi===4,hat:bi<2?'sun':bi>=4?'knit':null,wet};
+  return {kid:rows,tips,baby:brows,btips,doll:k.doll,bdoll};
 }
 
 /* 그림: 추천 옷을 입은 7세 아이 */
-function doll(p,wk,wind){
+const PH={son:null,baby:null};
+['son','baby'].forEach(n=>{const im=new Image();im.onload=()=>{PH[n]=im.src;render()};im.src=`img/${n}.png`});
+function babyFig(b){
+  const skin='#f6d2b6';let s=`<ellipse cx="78" cy="462" rx="56" ry="8" fill="#e8a982" opacity=".5"/>`;
+  /* 다리(앉은 자세) */
+  s+=`<rect x="34" y="432" width="44" height="24" rx="12" fill="${b.legs==='bare'?skin:b.suit}"/><rect x="80" y="432" width="44" height="24" rx="12" fill="${b.legs==='bare'?skin:b.suit}"/>`;
+  s+=`<circle cx="32" cy="446" r="11" fill="${b.puffy?b.suit:'#fff'}"/><circle cx="126" cy="446" r="11" fill="${b.puffy?b.suit:'#fff'}"/>`;
+  /* 몸통 */
+  s+=`<path d="M40 444 Q36 384 79 378 Q122 384 118 444Z" fill="${b.suit}"/>`;
+  if(b.vest)s+=`<path d="M46 440 Q44 394 66 386 h26 Q114 394 112 440Z" fill="#f2b38f"/>`;
+  if(b.puffy)for(let y=398;y<440;y+=14)s+=`<path d="M44 ${y} h70" stroke="#000" stroke-opacity=".12" stroke-width="3"/>`;
+  else s+=`<circle cx="79" cy="402" r="3" fill="#fff"/><circle cx="79" cy="418" r="3" fill="#fff"/>`;
+  /* 팔 */
+  for(const x of [28,112]){s+=`<rect x="${x}" y="388" width="20" height="46" rx="10" fill="${skin}"/><rect x="${x}" y="388" width="20" height="${b.sleeve==='long'?44:18}" rx="10" fill="${b.puffy||b.vest?(b.vest?b.suit:b.suit):b.suit}"/><circle cx="${x+10}" cy="434" r="9" fill="${b.hat==='knit'&&b.puffy?'#5bb5a2':skin}"/>`}
+  /* 머리 */
+  if(PH.baby)s+=`<image href="${PH.baby}" x="32" y="300" width="94" height="109"/>`;
+  else s+=`<circle cx="79" cy="350" r="40" fill="${skin}"/><path d="M42 346 Q44 308 79 308 Q114 308 116 346 Q100 326 79 330 Q58 326 42 346Z" fill="#3d2a20"/><circle cx="66" cy="352" r="4" fill="#2b1d15"/><circle cx="92" cy="352" r="4" fill="#2b1d15"/><path d="M72 370 Q79 376 86 370" stroke="#2b1d15" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  if(b.hat==='knit')s+=`<path d="M34 324 Q34 282 79 282 Q124 282 124 324Z" fill="#ffb38a"/><rect x="32" y="316" width="94" height="12" rx="6" fill="#f28b6b"/><circle cx="79" cy="279" r="9" fill="#fff"/>`;
+  if(b.hat==='sun')s+=`<ellipse cx="79" cy="322" rx="56" ry="10" fill="#fff0c2"/><path d="M44 322 Q46 290 79 290 Q112 290 114 322Z" fill="#fff0c2"/>`;
+  return s;
+}
+function doll(p,wk,wind,bp){
   const sky={sun:['#ffd59a','#fff4e2'],cloud:['#e7dde3','#faf3ee'],rain:['#bfcfe3','#eef1f6'],snow:['#d6e2ef','#f6f9fc']}[wk];
   const skin='#f6c9a6',sk2='#eab18d';
   let s=`<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs>`;
@@ -236,7 +259,7 @@ function doll(p,wk,wind){
   s+=`<path d="M0 440 Q200 410 400 440 V500 H0Z" fill="#ffd6b5"/><ellipse cx="200" cy="462" rx="84" ry="10" fill="#e8a982" opacity=".5"/>`;
   const oc=p.outerC||'#f28b6b',hasO=p.outer!=='none',rc='#ffc52e';
   const ocol=p.outer==='rain'?rc:oc;
-  if(p.outer==='rain')s+=`<circle cx="200" cy="132" r="64" fill="${rc}"/>`;
+  if(p.outer==='rain')s+=`<circle cx="200" cy="${PH.son?124:132}" r="${PH.son?78:64}" fill="${rc}"/>`;
   /* 다리 */
   s+=`<rect x="170" y="320" width="24" height="128" rx="10" fill="${skin}"/><rect x="206" y="320" width="24" height="128" rx="10" fill="${skin}"/>`;
   if(p.pants==='long')s+=`<rect x="166" y="306" width="32" height="140" rx="10" fill="${p.bottom}"/><rect x="202" y="306" width="32" height="140" rx="10" fill="${p.bottom}"/>`;
@@ -261,16 +284,22 @@ function doll(p,wk,wind){
     if(p.outer==='rain')s+=`<circle cx="186" cy="230" r="4" fill="#fff"/><circle cx="186" cy="270" r="4" fill="#fff"/><circle cx="186" cy="310" r="4" fill="#fff"/>`;
   }
   /* 머리 */
+  if(PH.son)s+=`<rect x="188" y="170" width="24" height="26" fill="${sk2}"/><image href="${PH.son}" x="134" y="60" width="132" height="137"/>`;
+  else{
   s+=`<rect x="188" y="172" width="24" height="24" fill="${sk2}"/><circle cx="200" cy="134" r="52" fill="${skin}"/>`;
   s+=`<path d="M148 136 Q146 80 200 80 Q254 80 252 136 Q246 104 214 102 Q206 116 186 110 Q160 108 148 136Z" fill="#5a3a28"/>`;
   s+=`<circle cx="182" cy="140" r="5" fill="#3b2a20"/><circle cx="218" cy="140" r="5" fill="#3b2a20"/><ellipse cx="170" cy="158" rx="9" ry="6" fill="#ff8f8f" opacity=".45"/><ellipse cx="230" cy="158" rx="9" ry="6" fill="#ff8f8f" opacity=".45"/><path d="M188 160 Q200 172 212 160" stroke="#3b2a20" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+  }
+  s+=`<g${PH.son?' transform="translate(200 100) scale(1.24 1.05) translate(-200 -112)"':''}>`;
   if(p.outer==='rain')s+=`<path d="M138 140 Q138 66 200 66 Q262 66 262 140" fill="none" stroke="${rc}" stroke-width="14"/>`;
   if(p.hat==='sun')s+=`<ellipse cx="200" cy="96" rx="80" ry="14" fill="#fff0c2"/><path d="M156 96 Q158 56 200 56 Q242 56 244 96Z" fill="#fff0c2"/><rect x="157" y="84" width="86" height="8" fill="#ff9f7a"/>`;
   if(p.hat==='cap')s+=`<path d="M150 104 Q152 64 200 64 Q248 64 250 104Z" fill="#ff7a59"/><path d="M200 100 h76 q6 0 2 6 q-30 10 -78 4z" fill="#e9604a"/>`;
   if(p.hat==='beanie')s+=`<path d="M146 112 Q146 62 200 62 Q254 62 254 112Z" fill="#7cc4a4"/><rect x="144" y="100" width="112" height="18" rx="9" fill="#5bb5a2"/><circle cx="200" cy="58" r="13" fill="#fff"/>`;
+  s+=`</g>`;
   if(p.scarf)s+=`<rect x="164" y="182" width="72" height="20" rx="10" fill="#ffcf4d"/><rect x="208" y="194" width="18" height="52" rx="6" fill="#ffcf4d"/>`;
   if(p.umb)s+=`<path d="M265 324 L300 110" stroke="#6b4330" stroke-width="5"/><path d="M200 116 Q300 10 400 116 Q375 100 350 116 Q325 100 300 116 Q275 100 250 116 Q225 100 200 116Z" fill="#ff7a59"/><path d="M300 30 Q280 70 250 116 M300 30 Q320 70 350 116" stroke="#fff" stroke-opacity=".5" stroke-width="3" fill="none"/>`;
-  return `<svg viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" role="img" aria-label="추천 옷을 입은 7세 아이 그림">${s}</svg>`;
+  if(bp)s+=babyFig(bp);
+  return `<svg viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" role="img" aria-label="추천 옷을 입은 7세 아이와 돌 아기 그림">${s}</svg>`;
 }
 
 function icon(k){
@@ -320,10 +349,11 @@ function render(){
   $('detail').innerHTML=`<div class="wx"><span>${sel.range}</span><span>${KNAME[sel.kind]}</span><span>기온 ${r1(sel.tmin)}~${r1(sel.tmax)}℃</span><span>체감 ${r1(sel.fmin)}℃부터</span><span>바람 최대 ${sel.wind.toFixed(1)}m/s</span><span>강수확률 ${sel.pp}%</span></div>
   <div class="who"><h4><i></i>7세 아이</h4>${table(o.kid)}${o.tips.map(t=>`<p class="tip">${esc(t)}</p>`).join('')}</div>
   <div class="who baby"><h4><i></i>돌 아기</h4>${table(o.baby)}${o.btips.map(t=>`<p class="tip">${esc(t)}</p>`).join('')}</div>`;
-  $('fig').innerHTML=doll(o.doll,sel.kind,sel.wind);
+  $('fig').innerHTML=doll(o.doll,sel.kind,sel.wind,o.bdoll);
   const ot=o.kid.find(r=>r[0]==='비옷')||o.kid.find(r=>r[0]==='겉옷');
   $('capT').textContent=`${sel.name} ${sel.range}, 체감 ${r1(sel.fmin)}℃`;
-  $('capP').textContent=`${o.kid[0][1]}, ${o.kid[1][1]}${ot?', '+ot[1]:''} 차림이에요.`;
+  const bo=o.baby.find(r=>r[0]==='겉옷')||o.baby[0];
+  $('capP').textContent=`형은 ${o.kid[0][1]}, ${o.kid[1][1]}${ot?', '+ot[1]:''} 차림, 아기는 ${bo[1]} 차림이에요.`;
 }
 document.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;
