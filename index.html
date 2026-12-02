@@ -44,6 +44,7 @@ main{padding-block:24px 48px}
 .cap{padding:14px 20px 18px;border-top:1px solid var(--line)}
 .cap b{font-family:"Jua",sans-serif;font-weight:400;font-size:20px}
 .cap p{margin:2px 0 0;color:var(--soft);font-size:15px}
+.prep{background:var(--sun);color:#3a1f10;border-radius:14px;padding:10px 14px;font-size:15px;margin-bottom:16px}
 .note{background:var(--chip);border:1px dashed var(--peach);border-radius:14px;padding:10px 14px;font-size:14px;margin-bottom:16px}
 .summary{background:var(--peachbg);border-radius:22px;padding:20px 22px;margin-bottom:20px}
 .summary h2{font-size:clamp(24px,3vw,30px);margin:0 0 6px}
@@ -103,6 +104,7 @@ footer{color:var(--soft);font-size:13px;padding-block:20px 32px;border-top:1px s
       <div class="cap"><b id="capT">불러오는 중</b><p id="capP">날씨를 확인하고 있어요.</p></div>
     </section>
     <section>
+      <div class="prep" id="prep" hidden></div>
       <div class="note" id="note" hidden></div>
       <div class="summary">
         <h2 id="sumT">날씨를 불러오는 중이에요</h2>
@@ -122,7 +124,10 @@ footer{color:var(--soft);font-size:13px;padding-block:20px 32px;border-top:1px s
 {
 const CITIES={gwangyang:{name:'광양',lat:34.94,lon:127.70,base:7},gwangju:{name:'광주',lat:35.16,lon:126.85,base:5},gimhae:{name:'김해',lat:35.23,lon:128.89,base:8}};
 const SEGS=[{k:'am',name:'오전',range:'9–12시',hrs:[9,10,11]},{k:'noon',name:'낮',range:'12–15시',hrs:[12,13,14]},{k:'pm',name:'오후',range:'15–18시',hrs:[15,16,17,18]}];
-const st={city:'gwangyang',day:new Date(Date.now()+9*3600e3).getUTCHours()>=18?1:0,seg:0,data:{},sample:false};
+/* 저녁 8시(PREP_HOUR)부터는 다음 날 옷차림을 먼저 보여줘요 */
+const PREP_HOUR=20;
+const kstHour=()=>new Date(Date.now()+9*3600e3).getUTCHours();
+const st={city:'gwangyang',day:kstHour()>=PREP_HOUR?1:0,seg:0,data:{},sample:false,picked:false};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -327,6 +332,8 @@ function render(){
   const days=st.data[st.city];if(!days)return;
   const hrs=days[st.day].map(x=>({...x,f:feels(x.t,x.v,x.reh,+kstDate(st.day).slice(4,6))}));
   const segs=SEGS.map(s=>({...s,...segStats(hrs,s)}));
+  const prep=$('prep');prep.hidden=!(st.day===1&&kstHour()>=PREP_HOUR);
+  prep.textContent='저녁 8시가 지나서 내일 옷차림을 먼저 보여드려요. 자기 전에 미리 꺼내 두세요.';
   const note=$('note');note.hidden=!st.sample;
   note.textContent='기상청 예보를 불러오지 못해 예시 날씨로 보여드리고 있어요. GitHub에 올린 사이트에서는 기상청 단기예보가 나와요.';
   $('src').textContent=!st.sample&&KMA?`기상청 단기예보 ${+KMA.base.slice(4,6)}월 ${+KMA.base.slice(6,8)}일 ${+KMA.base.slice(8,10)}시 발표 기준.`:'';
@@ -358,11 +365,21 @@ function render(){
 document.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.c){st.city=b.dataset.c;render();await load(st.city);render()}
-  else if(b.dataset.d){st.day=+b.dataset.d;render()}
+  else if(b.dataset.d){st.day=+b.dataset.d;st.picked=true;render()}
   else if(b.dataset.s){st.seg=+b.dataset.s;render()}
 });
 const h=new Date(Date.now()+9*3600e3).getUTCHours();st.seg=st.day===0&&h>=15?2:st.day===0&&h>=12?1:0;
 render();load(st.city).then(render);
+/* 페이지를 열어 둔 채 저녁 8시가 되면 내일로 넘기고 최신 예보를 다시 불러와요 */
+let lastH=kstHour();
+setInterval(async()=>{
+  const h=kstHour();
+  if(h!==lastH){
+    if(h===PREP_HOUR&&!st.picked){st.day=1;st.seg=0}
+    if(h===0&&!st.picked){st.day=0;st.seg=0}
+    lastH=h;KMA=null;st.data={};await load(st.city);render();
+  }
+},60000);
 }
 </script>
 </body>

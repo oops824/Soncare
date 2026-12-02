@@ -2,7 +2,8 @@ name: 기상청 예보 갱신
 
 on:
   schedule:
-    - cron: '17 * * * *'   # 매시 17분 (UTC 기준, 발표 후 반영 시간 고려)
+    - cron: '17 * * * *'   # 매시 17분 (발표 후 반영 시간 고려)
+    - cron: '35 10 * * *'  # 한국 시간 19:35, 저녁 8시 '내일 옷차림' 전에 최신 예보 확보
   workflow_dispatch:
 
 permissions:
