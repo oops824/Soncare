@@ -3,10 +3,11 @@ import { get, save } from './lib.mjs';
 
 const HOSP = 'https://apis.data.go.kr/B552657/HsptlAsembySearchService/getHsptlMdcncListInfoInqire';
 const PHAR = 'https://apis.data.go.kr/B552657/ErmctInsttInfoInqireService/getParmacyListInfoInqire';
+// 시도 이름이 바뀐 경우(전남광주통합시)를 대비해 여러 이름을 차례로 시도하고, 주소로 한 번 더 걸러요.
 const CITY = {
-  gwangyang: { Q0: '전라남도', Q1: '광양시' },
-  gwangju:   { Q0: '광주광역시' },
-  gimhae:    { Q0: '경상남도', Q1: '김해시' },
+  gwangyang: { addr: '광양', tries: [{ Q0: '전라남도', Q1: '광양시' }, { Q0: '전남광주통합시', Q1: '광양시' }, { Q0: '전남광주통합시' }] },
+  gwangju:   { addr: '광주', tries: [{ Q0: '광주광역시' }, { Q0: '전남광주통합시', Q1: '광주시' }, { Q0: '전남광주통합시' }] },
+  gimhae:    { addr: '김해', tries: [{ Q0: '경상남도', Q1: '김해시' }] },
 };
 async function all(url, params) {
   const out = [];
@@ -24,14 +25,26 @@ const shape = i => {
   for (let d = 1; d <= 8; d++) { const s = hhmm(i[`dutyTime${d}s`]), c = hhmm(i[`dutyTime${d}c`]); if (s && c) h[d] = [s, c]; }
   return { id: i.hpid, name: i.dutyName, addr: i.dutyAddr, tel: i.dutyTel1, lat: +i.wgs84Lat || null, lon: +i.wgs84Lon || null, kind: i.dutyDivNam || '', h };
 };
+async function pick(url, c, extra, label) {
+  for (const q of c.tries) {
+    const list = (await all(url, { ...q, ...extra, ORD: 'NAME' })).filter(i => !i.dutyAddr || i.dutyAddr.includes(c.addr) && !/경기도 광주/.test(i.dutyAddr));
+    if (list.length) { console.log(`  ${label}: ${JSON.stringify(q)} → ${list.length}곳`); return list; }
+    console.log(`  ${label}: ${JSON.stringify(q)} → 0곳`);
+  }
+  return [];
+}
 const out = { updated: new Date().toISOString(), cities: {} };
-for (const [key, q] of Object.entries(CITY)) {
-  const c = out.cities[key] = { clinics: [], pharmacies: [] };
-  try { c.clinics = (await all(HOSP, { ...q, QD: 'D002', ORD: 'NAME' })).map(shape); }
-  catch (e) { console.warn(`${key} 소아청소년과: ${e.message}`); c.error_clinic = e.message.replace(/serviceKey=[^&]*/g, ''); }
-  try { c.pharmacies = (await all(PHAR, { ...q, ORD: 'NAME' })).map(shape); }
-  catch (e) { console.warn(`${key} 약국: ${e.message}`); c.error_pharmacy = e.message.replace(/serviceKey=[^&]*/g, ''); }
-  console.log(`${key}: 소아청소년과 ${c.clinics.length}곳, 약국 ${c.pharmacies.length}곳`);
+for (const [key, c] of Object.entries(CITY)) {
+  const o = out.cities[key] = { clinics: [], pharmacies: [] };
+  try {
+    // QD=D002(소아청소년과)는 소아 진료를 하는 내과·가정의학과 의원도 함께 나와요. 요양병원·조산원은 빼고, 소아청소년과 전문을 앞에 둬요.
+    o.clinics = (await pick(HOSP, c, { QD: 'D002' }, `${key} 소아 진료`)).map(shape)
+      .filter(x => !/요양|조산/.test(x.kind + x.name))
+      .map(x => ({ ...x, ped: /소아|아동|어린이|키즈/.test(x.name) }));
+  } catch (e) { console.warn(`${key} 소아 진료: ${e.message}`); o.error_clinic = e.message; }
+  try { o.pharmacies = (await pick(PHAR, c, {}, `${key} 약국`)).map(shape); }
+  catch (e) { console.warn(`${key} 약국: ${e.message}`); o.error_pharmacy = e.message; }
+  console.log(`${key}: 소아 진료 ${o.clinics.length}곳(소아청소년과 전문 ${o.clinics.filter(x => x.ped).length}곳), 약국 ${o.pharmacies.length}곳`);
 }
 if (!Object.values(out.cities).some(c => c.clinics.length || c.pharmacies.length)) { console.error('병원·약국 정보를 하나도 받지 못해 기존 파일을 그대로 둬요.'); process.exit(1); }
 save('care.json', out);

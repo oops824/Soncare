@@ -16,6 +16,7 @@ const out = { updated: new Date().toISOString(), cities: {} };
 const bySido = {};
 for (const sido of new Set(Object.values(CITY).map(c => c.sido))) {
   bySido[sido] = (await get(`${BASE}/getCtprvnRltmMesureDnsty`, { returnType: 'json', numOfRows: '300', pageNo: '1', sidoName: sido, ver: '1.3' })).items;
+  const s0 = bySido[sido][0]; if (s0) console.log(`원본 예시(${sido}):`, JSON.stringify({ stationName: s0.stationName, dataTime: s0.dataTime, pm10Value: s0.pm10Value, pm10Value24: s0.pm10Value24, pm25Value: s0.pm25Value, pm25Value24: s0.pm25Value24, pm10Grade1h: s0.pm10Grade1h, pm25Grade1h: s0.pm25Grade1h, khaiGrade: s0.khaiGrade }));
 }
 for (const [key, c] of Object.entries(CITY)) {
   const all = bySido[c.sido];

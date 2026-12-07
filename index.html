@@ -379,14 +379,14 @@ function careItems(){
   if(st.care.near){const {lat,lon}=st.care.near,R=6371,rad=Math.PI/180;
     out.forEach(x=>{x.dist=x.lat&&x.lon?2*R*Math.asin(Math.sqrt(Math.sin((x.lat-lat)*rad/2)**2+Math.cos(lat*rad)*Math.cos(x.lat*rad)*Math.sin((x.lon-lon)*rad/2)**2)):null});
     out.sort((a,b)=>(a.dist??1e9)-(b.dist??1e9));}
-  else out.sort((a,b)=>closeAt(b.h[day])-closeAt(a.h[day]));
+  else out.sort((a,b)=>(b.ped?1:0)-(a.ped?1:0)||closeAt(b.h[day])-closeAt(a.h[day]));
   return {out,err:st.care.kind==='clinic'?c.error_clinic:c.error_pharmacy,total:list.length};
 }
 function renderCare(){
   const {dow}=kstNow();
   if(!st.care.filter)st.care.filter=dow===6?'sat':dow===7?'sun':'tonight';
   $('careKind').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ck===st.care.kind));
-  $('careSub').textContent=`${CITIES[st.city].name} 기준${st.care.near?' · 가까운 순':' · 늦게까지 여는 순'}`;
+  $('careSub').textContent=`${CITIES[st.city].name} 기준${st.care.near?' · 가까운 순':st.care.kind==='clinic'?' · 소아청소년과 전문 먼저, 늦게까지 여는 순':' · 늦게까지 여는 순'}`;
   $('careFilter').innerHTML=FILTERS.map(([k,n])=>`<button data-cf="${k}" aria-pressed="${k===st.care.filter}">${n}</button>`).join('')+`<button data-near="1" aria-pressed="${!!st.care.near}">${st.care.near?'가까운 순 해제':'내 위치에서 가까운 순'}</button>`;
   const r=careItems(),L=$('careList'),more=$('careMore');more.innerHTML='';
   if(!r){L.innerHTML='<div class="careEmpty">아직 병원·약국 정보를 받지 못했어요. 공공데이터포털에서 국립중앙의료원 병·의원, 약국 API 활용신청을 하면 하루 안에 채워져요.</div>';return}
@@ -399,7 +399,7 @@ function renderCare(){
     const stt=open?'<span class="st open">지금 문 열었어요</span>':today?`<span class="st">오늘 ${fmtT(today[0])}–${fmtT(today[1])}</span>`:'<span class="st">오늘은 쉬어요</span>';
     const rows=[[x.day===dow?'오늘':DOWN[x.day],x.h[x.day]],...[6,7,8].filter(d=>d!==x.day).map(d=>[DOWN[d],x.h[d]])].map(([n,v])=>`<dt>${n}</dt><dd>${v?fmtT(v[0])+'–'+fmtT(v[1]):'쉬어요'}</dd>`).join('');
     const tel=(x.tel||'').replace(/[^0-9-]/g,'');
-    return `<article class="cc"><h4>${esc(x.name)}</h4>${x.kind?`<span class="k">${esc(x.kind)}${x.dist!=null?' · '+x.dist.toFixed(1)+'km':''}</span>`:''}${stt}<dl>${rows}</dl><div class="ad">${esc(x.addr||'')}</div><div class="act">${tel?`<a href="tel:${esc(tel)}">${esc(tel)}</a>`:''}<a href="https://map.naver.com/p/search/${encodeURIComponent(x.name+' '+(x.addr||'').split(' ').slice(0,2).join(' '))}">지도 보기</a></div></article>`}).join('');
+    return `<article class="cc"><h4>${esc(x.name)}</h4><span class="k">${st.care.kind==='clinic'?(x.ped?'소아청소년과 전문':esc(x.kind||'의원')+' · 소아 진료'):esc(x.kind||'약국')}${x.dist!=null?' · '+x.dist.toFixed(1)+'km':''}</span>${stt}<dl>${rows}</dl><div class="ad">${esc(x.addr||'')}</div><div class="act">${tel?`<a href="tel:${esc(tel)}">${esc(tel)}</a>`:''}<a href="https://map.naver.com/p/search/${encodeURIComponent(x.name+' '+(x.addr||'').split(' ').slice(0,2).join(' '))}">지도 보기</a></div></article>`}).join('');
   if(r.out.length>12)more.innerHTML=`<button class="more" data-more="1">${st.care.more?'접기':`${r.out.length-12}곳 더 보기`}</button>`;
   if(st.care.msg)more.innerHTML+=`<p class="careNote">${esc(st.care.msg)}</p>`;
 }
