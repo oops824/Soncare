@@ -60,4 +60,6 @@ for (const code of ['PM10', 'PM25']) {
   }
 }
 for (const [key, c] of Object.entries(out.cities)) console.log(`${key} 예보:`, JSON.stringify(c.fcst));
+const got = Object.values(out.cities).some(c => c.now.pm10 != null || c.now.pm25 != null || Object.keys(c.fcst).length);
+if (!got) { console.error('미세먼지 값을 하나도 받지 못해 기존 파일을 그대로 둬요.'); process.exit(1); }
 save('air.json', out);

@@ -19,7 +19,8 @@ function parseXml(xml) {
   return { items, total: +(xml.match(/<totalCount>(\d+)<\/totalCount>/)?.[1] ?? items.length) };
 }
 function parseJson(j) {
-  const h = j?.response?.header;
+  if (!j?.response) throw new Error(`예상과 다른 응답: ${JSON.stringify(j).slice(0, 160)}`);
+  const h = j.response.header;
   if (h && h.resultCode === '03') return { items: [], total: 0 };
   if (h && !['00', '0'].includes(h.resultCode)) throw new Error(`${h.resultCode} ${h.resultMsg}`);
   let it = j?.response?.body?.items;

@@ -33,4 +33,5 @@ for (const [key, q] of Object.entries(CITY)) {
   catch (e) { console.warn(`${key} 약국: ${e.message}`); c.error_pharmacy = e.message.replace(/serviceKey=[^&]*/g, ''); }
   console.log(`${key}: 소아청소년과 ${c.clinics.length}곳, 약국 ${c.pharmacies.length}곳`);
 }
+if (!Object.values(out.cities).some(c => c.clinics.length || c.pharmacies.length)) { console.error('병원·약국 정보를 하나도 받지 못해 기존 파일을 그대로 둬요.'); process.exit(1); }
 save('care.json', out);
