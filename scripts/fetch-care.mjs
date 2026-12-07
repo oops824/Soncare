@@ -31,6 +31,21 @@ async function pick(url, c, extra, label) {
     if (list.length) { console.log(`  ${label}: ${JSON.stringify(q)} → ${list.length}곳`); return list; }
     console.log(`  ${label}: ${JSON.stringify(q)} → 0곳`);
   }
+  // 그래도 없으면 기관 이름으로 찾아 주소에 적힌 시도·시군구 이름을 알아낸 뒤 다시 조회해요
+  if (!c.found) {
+    const probe = (await get(url, { QN: c.addr, pageNo: '1', numOfRows: '50' })).items.map(i => i.dutyAddr || '').filter(a => a.includes(c.addr) && !/경기도 광주/.test(a));
+    console.log(`  ${label}: 이름 검색 주소 예시 ${JSON.stringify(probe.slice(0, 3))}`);
+    if (probe.length) {
+      const [q0, q1] = probe[0].split(/\s+/);
+      c.found = q1 && q1.includes(c.addr) ? { Q0: q0, Q1: q1 } : { Q0: q0 };
+    } else c.found = 'none';
+  }
+  if (c.found && c.found !== 'none' && !c.tries.some(t => JSON.stringify(t) === JSON.stringify(c.found))) {
+    c.tries.push(c.found);
+    const list = (await all(url, { ...c.found, ...extra, ORD: 'NAME' })).filter(i => !i.dutyAddr || i.dutyAddr.includes(c.addr));
+    console.log(`  ${label}: ${JSON.stringify(c.found)} → ${list.length}곳`);
+    return list;
+  }
   return [];
 }
 const out = { updated: new Date().toISOString(), cities: {} };
