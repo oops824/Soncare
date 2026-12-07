@@ -38,7 +38,14 @@ for (const [key, c] of Object.entries(CITY)) {
   const o = out.cities[key] = { clinics: [], pharmacies: [] };
   try {
     // QD=D002(소아청소년과)는 소아 진료를 하는 내과·가정의학과 의원도 함께 나와요. 요양병원·조산원은 빼고, 소아청소년과 전문을 앞에 둬요.
-    o.clinics = (await pick(HOSP, c, { QD: 'D002' }, `${key} 소아 진료`)).map(shape)
+    let raw = await pick(HOSP, c, { QD: 'D002' }, `${key} 소아 진료`);
+    // 진료과목 필터로 안 나오는 지역은 전체 병·의원에서 이름으로 소아청소년과를 골라요(종합병원도 포함)
+    if (!raw.length) {
+      const allH = await pick(HOSP, c, {}, `${key} 전체 병·의원`);
+      raw = allH.filter(i => /소아|아동|어린이|키즈/.test(i.dutyName || '') || /종합병원/.test(i.dutyDivNam || ''));
+      console.log(`  ${key}: 이름으로 고른 소아 진료 ${raw.length}곳`);
+    }
+    o.clinics = raw.map(shape)
       .filter(x => !/요양|조산/.test(x.kind + x.name))
       .map(x => ({ ...x, ped: /소아|아동|어린이|키즈/.test(x.name) }));
   } catch (e) { console.warn(`${key} 소아 진료: ${e.message}`); o.error_clinic = e.message; }
