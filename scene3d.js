@@ -258,6 +258,11 @@
     onHead(g, hc, hr * 0.99, [0, -0.25, 0.97], sph(0.05, 16, 12), M('#efb592', { r: 0.6 }), [1, 0.85, 0.75]);
     onHead(g, hc, hr * 0.985, [0, -0.47, 0.88], sph(0.06, 20, 12), M('#de7f77', { r: 0.4 }), [1.35, 0.55, 0.4]);
     cheeks(g, hc, hr, 0.52);
+    if (p.mask) {
+      const mm = cloth('#fbfbf8', { r: 0.95, bump: 0.02 });
+      mk(sph(hr * 1.035, 40, 20, PI / 2 - 0.95, 1.9, 1.72, 0.72), mm, hc.x, hc.y, hc.z, g, [1, 1.04, 0.99]);
+      for (const sd of [-1, 1]) { const loop = mk(new T.TorusGeometry(0.13, 0.008, 6, 20, PI * 1.2), mm, sd * hr * 0.93, hc.y - 0.12, -0.02, g); loop.rotation.set(0, sd * PI / 2, PI * 0.7); }
+    }
     /* 모자·목도리 */
     if (p.outer === 'rain') mk(sph(1.0 * H, 40, 24, PI / 2 + 0.85, 2 * PI - 1.7, 0, 1.95), outM, hc.x, hc.y + 0.02, hc.z - 0.02, g);
     if (p.hat === 'beanie') {
@@ -299,6 +304,7 @@
     A.mitt = hands[1].position.clone().add(new T.Vector3(0.08, 0, 0.06));
     A.bottom = long ? new T.Vector3(0.24, 0.75, 0.14) : new T.Vector3(0.26, 1.75, 0.18);
     A.shoes = new T.Vector3(0.24, 0.12, 0.28);
+    A.mask = new T.Vector3(0.3, hc.y - 0.3, 0.45);
     A.umb = umbTop || A.hat;
   }
 

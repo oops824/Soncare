@@ -63,6 +63,44 @@ main{padding-block:24px 48px}
 .cap{padding:14px 20px 18px;border-top:1px solid var(--line)}
 .cap b{font-family:"Jua",sans-serif;font-weight:400;font-size:20px}
 .cap p{margin:2px 0 0;color:var(--soft);font-size:15px}
+.warn{display:flex;gap:10px;align-items:flex-start;border-radius:14px;padding:10px 14px;margin-bottom:12px;font-size:15px;line-height:1.45}
+.warn svg{flex:none;width:22px;height:22px;margin-top:1px}
+.warn.lv2{background:#d9433a;color:#fff}
+.warn.lv1{background:#ffe2a8;color:#4d300c}
+.warn b{font-weight:700}
+.air{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:stretch}
+.ag{background:var(--card);border-radius:14px;padding:8px 12px;font-size:14px;line-height:1.35}
+.ag span{display:block;font-size:13px;color:var(--soft)}
+.ag b{font-family:"Jua",sans-serif;font-weight:400;font-size:19px;color:var(--gc)}
+.ag.mask{flex:1 1 220px;border-left:4px solid var(--gc)}
+.ag.mask b{font-size:16px;color:var(--ink);font-family:inherit;font-weight:700}
+.care{margin-top:44px;padding-top:28px;border-top:2px dashed var(--line)}
+.careHead{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between}
+.care h2{font-size:clamp(26px,3.4vw,34px);margin:0}
+.care .sub2{margin:4px 0 0;color:var(--soft);font-size:15px}
+.seg2{display:inline-flex;gap:4px;background:var(--chip);border-radius:999px;padding:4px}
+.seg2 button,.chips button{font:inherit;border:0;cursor:pointer;min-height:40px;border-radius:999px;padding:6px 14px;background:none;color:var(--ink)}
+.seg2 button{font-family:"Jua",sans-serif;font-size:16px}
+.seg2 button[aria-pressed=true]{background:var(--coral);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 14px}
+.chips button{background:var(--card);border:1.5px solid var(--line);font-size:14px}
+.chips button[aria-pressed=true]{border-color:var(--coral);background:var(--chip);font-weight:700}
+.chips button:focus-visible,.seg2 button:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.careList{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:12px}
+.cc{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.cc h4{margin:0;font-size:17px;line-height:1.3}
+.cc .k{font-size:13px;color:var(--soft)}
+.cc .st{align-self:flex-start;font-size:13px;border-radius:999px;padding:2px 10px;background:var(--chip)}
+.cc .st.open{background:#2f9e5b;color:#fff}
+.cc dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:2px 0;font-size:14px}
+.cc dt{color:var(--soft)}
+.cc dd{margin:0;white-space:nowrap}
+.cc .ad{font-size:14px;color:var(--soft);overflow-wrap:anywhere}
+.cc .act{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:15px}
+.cc a{color:var(--coral);font-weight:700}
+.careEmpty{background:var(--chip);border-radius:18px;padding:18px;color:var(--soft)}
+.more{margin-top:14px;font:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:8px 18px;min-height:44px;cursor:pointer;color:var(--ink)}
+.careNote{font-size:14px;color:var(--soft);margin:14px 0 0}
 .prep{background:var(--sun);color:#3a1f10;border-radius:14px;padding:10px 14px;font-size:15px;margin-bottom:16px}
 .note{background:var(--chip);border:1px dashed var(--peach);border-radius:14px;padding:10px 14px;font-size:14px;margin-bottom:16px}
 .summary{background:var(--peachbg);border-radius:22px;padding:20px 22px;margin-bottom:20px}
@@ -123,12 +161,14 @@ footer{color:var(--soft);font-size:13px;padding-block:20px 32px;border-top:1px s
       <div class="cap"><b id="capT">불러오는 중</b><p id="capP">날씨를 확인하고 있어요.</p></div>
     </section>
     <section>
+      <div id="warn"></div>
       <div class="prep" id="prep" hidden></div>
       <div class="note" id="note" hidden></div>
       <div class="summary">
         <h2 id="sumT">날씨를 불러오는 중이에요</h2>
         <p id="sumP"></p>
         <div class="kpis" id="kpis"></div>
+        <div class="air" id="air" hidden></div>
       </div>
       <h3>시간별 날씨 (체감온도)</h3>
       <div class="hours"><div class="hrow" id="hours"></div></div>
@@ -137,8 +177,18 @@ footer{color:var(--soft);font-size:13px;padding-block:20px 32px;border-top:1px s
       <div id="detail"></div>
     </section>
   </div>
+  <section class="wrap care" aria-labelledby="careT">
+    <div class="careHead">
+      <div><h2 id="careT">야간·휴일 진료</h2><p class="sub2" id="careSub"></p></div>
+      <div class="seg2" id="careKind" role="group" aria-label="종류"><button data-ck="clinic">소아청소년과</button><button data-ck="pharm">약국</button></div>
+    </div>
+    <div class="chips" id="careFilter" role="group" aria-label="진료 시간"></div>
+    <div class="careList" id="careList"></div>
+    <div id="careMore"></div>
+    <p class="careNote">운영시간은 국립중앙의료원 자료라 실제와 다를 수 있어요. 가기 전에 꼭 전화로 확인하세요. 아이가 숨쉬기 힘들어하거나 의식이 흐리면 바로 119에 전화하세요.</p>
+  </section>
 </main>
-<footer class="band"><div class="wrap">날씨: 기상청 단기예보(공공데이터포털). <span id="src"></span> 체감온도는 기상청 기준으로, 기온 10℃ 이하·바람 1.3m/s 이상이면 겨울철 바람냉각식, 5~9월엔 습도를 반영한 여름철 식을 써요. 아이 컨디션과 실내 온도에 따라 한 겹씩 조절해 주세요.</div></footer>
+<footer class="band"><div class="wrap">날씨: 기상청 단기예보(공공데이터포털). 미세먼지: 에어코리아(한국환경공단). 특보: 기상청. 병원·약국: 국립중앙의료원. <span id="src"></span> 체감온도는 기상청 기준으로, 기온 10℃ 이하·바람 1.3m/s 이상이면 겨울철 바람냉각식, 5~9월엔 습도를 반영한 여름철 식을 써요. 아이 컨디션과 실내 온도에 따라 한 겹씩 조절해 주세요.</div></footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="scene3d.js"></script>
 <script>
@@ -187,6 +237,20 @@ function sample(key){
   return days;
 }
 let KMA=null;
+const EXTRA={air:null,warn:null,care:null};
+async function loadExtras(){
+  await Promise.all(['air','warn','care'].map(async n=>{try{const r=await fetch(`data/${n}.json`,{cache:'no-store'});if(r.ok)EXTRA[n]=await r.json()}catch(e){}}));
+}
+const dashDate=off=>{const k=kstDate(off);return `${k.slice(0,4)}-${k.slice(4,6)}-${k.slice(6,8)}`};
+const G10=v=>v==null?0:v<=30?1:v<=80?2:v<=150?3:4, G25=v=>v==null?0:v<=15?1:v<=35?2:v<=75?3:4;
+const GW=['','좋음','보통','나쁨','매우나쁨'],GC=['#999','#2f7fd8','#2f9e5b','#e8862a','#d9433a'];
+function airFor(day){
+  const c=EXTRA.air?.cities?.[st.city];if(!c)return null;
+  if(day===0&&(c.now?.pm10!=null||c.now?.pm25!=null))return {g10:G10(c.now.pm10),g25:G25(c.now.pm25),v10:c.now.pm10,v25:c.now.pm25,src:'now',time:c.now.time,stations:c.now.stations};
+  const f=c.fcst?.[dashDate(day)];if(!f)return null;
+  return {g10:f.pm10||0,g25:f.pm25||0,src:'fcst',time:f.time};
+}
+function warnFor(){return EXTRA.warn?.cities?.[st.city]||null}
 async function load(key){
   if(st.data[key])return st.data[key];
   try{
@@ -238,15 +302,23 @@ function outfit(seg){
   k.acc.forEach(a=>rows.push(a));
   if(seg.kind==='sun'&&f>=20)tips.push('햇볕이 좋아요. 외출 30분 전에 선크림을 발라 주세요.');
   if(seg.tmax-seg.fmin>=6)tips.push('기온보다 체감온도가 많이 낮아요. 한 겹 더 챙겨 주세요.');
+  const air=airFor(st.day),ag=air?Math.max(air.g10,air.g25):0;
+  if(ag>=3){rows.push(['소품','어린이용 마스크','소형(얼굴에 맞게)',ag===4?'KF94':'KF80']);k.doll.mask=true;
+    tips.push(ag===4?'미세먼지가 매우 나빠요. 바깥놀이는 실내 놀이로 바꾸고, 밖에 나갈 땐 어린이용 KF94 마스크를 씌워 주세요.':'미세먼지가 나빠요. 어린이용 KF80 마스크를 챙기고 바깥놀이 시간은 짧게 해 주세요. 숨쉬기 답답해하면 잠시 벗겨 쉬게 해 주세요.')}
+  const wn=warnFor(),wnames=(wn?.active||[]).map(x=>x.name).join(' ');
+  if(/한파/.test(wnames))tips.push('한파특보가 발효 중이에요. 목도리·장갑을 꼭 챙기고 바깥 활동은 짧게 해 주세요.');
+  if(/폭염/.test(wnames))tips.push('폭염특보가 발효 중이에요. 한낮 바깥놀이는 피하고 물을 자주 마시게 해 주세요.');
+  if(/강풍/.test(wnames))tips.push('강풍특보가 있어요. 모자는 끈 있는 것으로, 우산보다 레인코트가 안전해요.');
   const b=pick(BABY,f-3);/* 돌 아기는 7세보다 한 겹 더 */
   const brows=b.items.map(x=>x.slice());
   if(wet)brows.push(['소품','유모차 레인커버','—','방수 비닐']);
   const btips=['돌 아기는 오래 앉아 있거나 안겨 있어서 같은 날씨에도 한 겹 더 입혀요. 목 뒤를 만져 땀이 나면 한 겹 벗겨 주세요.'];
   if(seg.wind>=4&&f<15)btips.push('바람이 있어 유모차 커버나 블랭킷으로 얼굴 쪽 바람을 막아 주세요.');
+  if(ag>=3)btips.push('돌 아기는 마스크를 씌우지 않아요(만 2세 미만은 숨이 막힐 수 있어 권장하지 않아요). 유모차 커버를 씌우고 바깥에 있는 시간을 줄여 주세요.');
   const bi=BABY.indexOf(b);
   const tn=k.top[1];k.doll.topStyle=/후드/.test(tn)?'hoodie':/맨투맨/.test(tn)?'sweat':/가디건|니트/.test(tn)?'knit':/반팔|민소매/.test(tn)?'tee':'longtee';
   const hasOuter=rows.some(r=>r[0]==='겉옷'),hasRain=rows.some(r=>r[0]==='비옷');
-  const kkey=r=>{const [pt,n]=r;if(pt==='비옷')return 'rain';if(pt==='겉옷')return hasRain?'inner':'outer';if(pt==='상의')return 'top';if(pt==='하의')return 'bottom';if(pt==='신발')return 'shoes';if(/우산/.test(n))return 'umb';if(/목도리|넥워머/.test(n))return 'scarf';if(/장갑/.test(n))return 'mitt';if(/모자/.test(n))return 'hat';return null};
+  const kkey=r=>{const [pt,n]=r;if(pt==='비옷')return 'rain';if(pt==='겉옷')return hasRain?'inner':'outer';if(pt==='상의')return 'top';if(pt==='하의')return 'bottom';if(pt==='신발')return 'shoes';if(/우산/.test(n))return 'umb';if(/목도리|넥워머/.test(n))return 'scarf';if(/장갑/.test(n))return 'mitt';if(/마스크/.test(n))return 'mask';if(/모자/.test(n))return 'hat';return null};
   const kidLabels=rows.map(r=>({k:kkey(r),t:(r[0]==='상의'&&(hasOuter||hasRain)?'속: ':r[0]==='겉옷'&&hasRain?'안에: ':'')+r[1],m:r[3]})).filter(l=>l.k);
   const bOuter=brows.some(r=>r[0]==='겉옷'),suitFull=brows.some(r=>r[0]==='겉옷'&&/전신/.test(r[2]));
   const bkey=r=>{const [pt,n]=r;if(pt==='겉옷')return 'outer';if(pt==='상의')return bOuter?'top':'outer';if(pt==='하의')return suitFull?null:'bottom';if(pt==='발')return 'feet';if(pt==='소품'&&/모자|방한모/.test(n))return 'hat';return null};
@@ -274,12 +346,70 @@ const table=rows=>`<div class="scroll"><table class="stack"><thead><tr><th>부�
 
 function dateLabel(d){const k=kstDate(d),t=new Date(Date.UTC(+k.slice(0,4),+k.slice(4,6)-1,+k.slice(6,8)));return `${t.getUTCMonth()+1}월 ${t.getUTCDate()}일 ${'일월화수목금토'[t.getUTCDay()]}요일`}
 
+const TRI='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 1.5 21h21z" fill="currentColor" opacity=".25"/><path d="M12 2.5 1.5 21h21z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 9v5.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.4" fill="currentColor"/></svg>';
+function renderWarn(){
+  const w=warnFor(),el=$('warn');el.innerHTML='';if(!w)return;
+  const city=CITIES[st.city].name,act=w.active||[],pre=w.pre||[];
+  if(act.length){const d=document.createElement('div');d.className='warn '+(act.some(x=>/경보/.test(x.name))?'lv2':'lv1');d.setAttribute('role','alert');
+    d.innerHTML=TRI+`<div><b>${esc(city)} ${esc(act.map(x=>x.name).join(', '))}</b> 발효 중이에요.</div>`;el.append(d)}
+  if(pre.length){const d=document.createElement('div');d.className='warn lv1';
+    d.innerHTML=TRI+`<div><b>예비특보</b> ${pre.map(x=>esc(x.name)+(x.when?' ('+esc(x.when)+')':'')).join(', ')}</div>`;el.append(d)}
+}
+function renderAir(){
+  const a=airFor(st.day),el=$('air');el.hidden=!a;if(!a)return;
+  const g=Math.max(a.g10,a.g25),chip=(n,gr,v,u)=>`<div class="ag" style="--gc:${GC[gr]}"><span>${n}</span><b>${GW[gr]||'정보 없음'}</b>${v!=null?` <small>${Math.round(v)}${u}</small>`:''}</div>`;
+  const mask=g>=4?['어린이용 KF94 마스크, 바깥놀이는 실내로','외출을 줄이고 유모차 커버 씌우기']:g>=3?['어린이용 KF80 마스크 챙기기','마스크 대신 유모차 커버, 바깥 시간 줄이기']:['마스크 없어도 괜찮아요','바깥놀이 하기 좋아요'];
+  const when=a.src==='now'?`${a.time?a.time.slice(11,16)+' 측정':'실시간'}`:'예보';
+  el.innerHTML=chip(`미세먼지 · ${when}`,a.g10,a.v10,'㎍/㎥')+chip(`초미세먼지 · ${when}`,a.g25,a.v25,'㎍/㎥')+
+    `<div class="ag mask" style="--gc:${GC[g]||'#999'}"><span>마스크</span><b>7세: ${mask[0]}</b><br><b>돌 아기: ${mask[1]}</b></div>`;
+}
+/* ---------- 야간·휴일 진료 ---------- */
+st.care={kind:'clinic',filter:null,near:null,more:false,msg:''};
+const kstNow=()=>{const d=new Date(Date.now()+9*3600e3);return {dow:d.getUTCDay()===0?7:d.getUTCDay(),hm:d.getUTCHours()*100+d.getUTCMinutes()}};
+const fmtT=t=>t?`${t.slice(0,2)}:${t.slice(2)}`:'';
+const closeAt=x=>x?(+x[1]<=+x[0]?+x[1]+2400:+x[1]):0;
+function isOpen(h){const {dow,hm}=kstNow(),x=h[dow];if(!x)return false;const s=+x[0],c=+x[1];return c<=s?(hm>=s||hm<c):(hm>=s&&hm<c)}
+const DOWN=['','월','화','수','목','금','토','일','공휴일'];
+const FILTERS=[['tonight','오늘 밤 8시 이후'],['sat','토요일'],['sun','일요일'],['hol','공휴일']];
+function careItems(){
+  const c=EXTRA.care?.cities?.[st.city];if(!c)return null;
+  const list=(st.care.kind==='clinic'?c.clinics:c.pharmacies)||[],{dow}=kstNow(),f=st.care.filter;
+  const day=f==='tonight'?dow:f==='sat'?6:f==='sun'?7:8;
+  let out=list.filter(x=>x.h&&x.h[day]&&(f!=='tonight'||closeAt(x.h[day])>=2000)).map(x=>({...x,day}));
+  if(st.care.near){const {lat,lon}=st.care.near,R=6371,rad=Math.PI/180;
+    out.forEach(x=>{x.dist=x.lat&&x.lon?2*R*Math.asin(Math.sqrt(Math.sin((x.lat-lat)*rad/2)**2+Math.cos(lat*rad)*Math.cos(x.lat*rad)*Math.sin((x.lon-lon)*rad/2)**2)):null});
+    out.sort((a,b)=>(a.dist??1e9)-(b.dist??1e9));}
+  else out.sort((a,b)=>closeAt(b.h[day])-closeAt(a.h[day]));
+  return {out,err:st.care.kind==='clinic'?c.error_clinic:c.error_pharmacy,total:list.length};
+}
+function renderCare(){
+  const {dow}=kstNow();
+  if(!st.care.filter)st.care.filter=dow===6?'sat':dow===7?'sun':'tonight';
+  $('careKind').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ck===st.care.kind));
+  $('careSub').textContent=`${CITIES[st.city].name} 기준${st.care.near?' · 가까운 순':' · 늦게까지 여는 순'}`;
+  $('careFilter').innerHTML=FILTERS.map(([k,n])=>`<button data-cf="${k}" aria-pressed="${k===st.care.filter}">${n}</button>`).join('')+`<button data-near="1" aria-pressed="${!!st.care.near}">${st.care.near?'가까운 순 해제':'내 위치에서 가까운 순'}</button>`;
+  const r=careItems(),L=$('careList'),more=$('careMore');more.innerHTML='';
+  if(!r){L.innerHTML='<div class="careEmpty">아직 병원·약국 정보를 받지 못했어요. 공공데이터포털에서 국립중앙의료원 병·의원, 약국 API 활용신청을 하면 하루 안에 채워져요.</div>';return}
+  if(r.err&&!r.total){L.innerHTML='<div class="careEmpty">정보를 불러오지 못했어요. 공공데이터포털 활용신청이 승인됐는지 확인해 주세요.</div>';return}
+  const label=FILTERS.find(f=>f[0]===st.care.filter)[1];
+  if(!r.out.length){L.innerHTML=`<div class="careEmpty">${esc(CITIES[st.city].name)}에 ${esc(label)} 문 여는 ${st.care.kind==='clinic'?'소아청소년과':'약국'} 정보가 없어요. 다른 지역이나 요일을 골라 보세요.</div>`+(st.care.msg?`<p class="careNote">${esc(st.care.msg)}</p>`:'');return}
+  const show=st.care.more?r.out:r.out.slice(0,12);
+  L.innerHTML=show.map(x=>{
+    const today=x.h[dow],open=isOpen(x.h);
+    const stt=open?'<span class="st open">지금 문 열었어요</span>':today?`<span class="st">오늘 ${fmtT(today[0])}–${fmtT(today[1])}</span>`:'<span class="st">오늘은 쉬어요</span>';
+    const rows=[[x.day===dow?'오늘':DOWN[x.day],x.h[x.day]],...[6,7,8].filter(d=>d!==x.day).map(d=>[DOWN[d],x.h[d]])].map(([n,v])=>`<dt>${n}</dt><dd>${v?fmtT(v[0])+'–'+fmtT(v[1]):'쉬어요'}</dd>`).join('');
+    const tel=(x.tel||'').replace(/[^0-9-]/g,'');
+    return `<article class="cc"><h4>${esc(x.name)}</h4>${x.kind?`<span class="k">${esc(x.kind)}${x.dist!=null?' · '+x.dist.toFixed(1)+'km':''}</span>`:''}${stt}<dl>${rows}</dl><div class="ad">${esc(x.addr||'')}</div><div class="act">${tel?`<a href="tel:${esc(tel)}">${esc(tel)}</a>`:''}<a href="https://map.naver.com/p/search/${encodeURIComponent(x.name+' '+(x.addr||'').split(' ').slice(0,2).join(' '))}">지도 보기</a></div></article>`}).join('');
+  if(r.out.length>12)more.innerHTML=`<button class="more" data-more="1">${st.care.more?'접기':`${r.out.length-12}곳 더 보기`}</button>`;
+  if(st.care.msg)more.innerHTML+=`<p class="careNote">${esc(st.care.msg)}</p>`;
+}
 function render(){
   $('cities').innerHTML=Object.entries(CITIES).map(([k,c])=>`<button aria-pressed="${k===st.city}" data-c="${k}">${c.name}</button>`).join('');
   $('days').innerHTML=['오늘','내일'].map((n,i)=>`<button aria-pressed="${i===st.day}" data-d="${i}">${n}</button>`).join('');
   const days=st.data[st.city];if(!days)return;
   const hrs=days[st.day].map(x=>({...x,f:feels(x.t,x.v,x.reh,+kstDate(st.day).slice(4,6))}));
   const segs=SEGS.map(s=>({...s,...segStats(hrs,s)}));
+  renderWarn();renderAir();
   const prep=$('prep');prep.hidden=!(st.day===1&&kstHour()>=PREP_HOUR);
   prep.textContent='저녁 8시가 지나서 내일 옷차림을 먼저 보여드려요. 자기 전에 미리 꺼내 두세요.';
   const note=$('note');note.hidden=!st.sample;
@@ -304,6 +434,7 @@ function render(){
   $('detail').innerHTML=`<div class="wx"><span>${sel.range}</span><span>${KNAME[sel.kind]}</span><span>기온 ${r1(sel.tmin)}~${r1(sel.tmax)}℃</span><span>체감 ${r1(sel.fmin)}℃부터</span><span>바람 최대 ${sel.wind.toFixed(1)}m/s</span><span>강수확률 ${sel.pp}%</span></div>
   <div class="who"><h4><i></i>7세 아이</h4>${table(o.kid)}${o.tips.map(t=>`<p class="tip">${esc(t)}</p>`).join('')}</div>
   <div class="who baby"><h4><i></i>돌 아기</h4>${table(o.baby)}${o.btips.map(t=>`<p class="tip">${esc(t)}</p>`).join('')}</div>`;
+  renderCare();
   window.Soncare3D.update($('fig'),{kid:o.doll,baby:o.bdoll,kidLabels:o.kidLabels,babyLabels:o.babyLabels,kind:sel.kind,wind:sel.wind});
   const ot=o.kid.find(r=>r[0]==='비옷')||o.kid.find(r=>r[0]==='겉옷');
   $('capT').textContent=`${sel.name} ${sel.range}, 체감 ${r1(sel.fmin)}℃`;
@@ -315,9 +446,18 @@ document.addEventListener('click',async e=>{
   if(b.dataset.c){st.city=b.dataset.c;render();await load(st.city);render()}
   else if(b.dataset.d){st.day=+b.dataset.d;st.picked=true;render()}
   else if(b.dataset.s){st.seg=+b.dataset.s;render()}
+  else if(b.dataset.ck){st.care.kind=b.dataset.ck;st.care.more=false;renderCare()}
+  else if(b.dataset.cf){st.care.filter=b.dataset.cf;st.care.more=false;renderCare()}
+  else if(b.dataset.more){st.care.more=!st.care.more;renderCare()}
+  else if(b.dataset.near){
+    if(st.care.near){st.care.near=null;renderCare();return}
+    st.care.msg='위치를 확인하고 있어요.';renderCare();
+    try{navigator.geolocation.getCurrentPosition(p=>{st.care.near={lat:p.coords.latitude,lon:p.coords.longitude};st.care.msg='';renderCare()},()=>{st.care.msg='위치를 쓸 수 없어 늦게까지 여는 순으로 보여드려요.';renderCare()},{timeout:8000})}
+    catch(err){st.care.msg='위치를 쓸 수 없어 늦게까지 여는 순으로 보여드려요.';renderCare()}
+  }
 });
 const h=new Date(Date.now()+9*3600e3).getUTCHours();st.seg=st.day===0&&h>=15?2:st.day===0&&h>=12?1:0;
-render();load(st.city).then(render);
+render();Promise.all([load(st.city),loadExtras()]).then(render);
 /* 페이지를 열어 둔 채 저녁 8시가 되면 내일로 넘기고 최신 예보를 다시 불러와요 */
 let lastH=kstHour();
 setInterval(async()=>{
@@ -325,7 +465,7 @@ setInterval(async()=>{
   if(h!==lastH){
     if(h===PREP_HOUR&&!st.picked){st.day=1;st.seg=0}
     if(h===0&&!st.picked){st.day=0;st.seg=0}
-    lastH=h;KMA=null;st.data={};await load(st.city);render();
+    lastH=h;KMA=null;st.data={};await Promise.all([load(st.city),loadExtras()]);render();
   }
 },60000);
 }

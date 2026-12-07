@@ -1,0 +1,32 @@
+name: 야간·휴일 병원·약국 정보 갱신
+
+on:
+  schedule:
+    - cron: '23 18 * * *'  # 한국 시간 새벽 3:23, 하루 한 번
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: data-commit
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: 소아청소년과·약국 정보 받기
+        env:
+          KMA_SERVICE_KEY: ${{ secrets.KMA_SERVICE_KEY }}
+        run: node scripts/fetch-care.mjs
+      - name: 변경되면 커밋
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/care.json
+          git diff --cached --quiet || (git commit -m "병원·약국 정보 갱신" && git pull --rebase && git push)

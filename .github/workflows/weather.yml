@@ -1,4 +1,4 @@
-name: 기상청 예보 갱신
+name: 날씨·미세먼지·특보 갱신
 
 on:
   schedule:
@@ -10,24 +10,30 @@ permissions:
   contents: write
 
 concurrency:
-  group: weather
+  group: data-commit
   cancel-in-progress: false
 
 jobs:
   update:
     runs-on: ubuntu-latest
+    env:
+      KMA_SERVICE_KEY: ${{ secrets.KMA_SERVICE_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
       - name: 기상청 단기예보 받기
-        env:
-          KMA_SERVICE_KEY: ${{ secrets.KMA_SERVICE_KEY }}
         run: node scripts/fetch-kma.mjs
+      - name: 에어코리아 미세먼지 받기
+        continue-on-error: true
+        run: node scripts/fetch-air.mjs
+      - name: 기상특보 받기
+        continue-on-error: true
+        run: node scripts/fetch-warn.mjs
       - name: 변경되면 커밋
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/weather.json
-          git diff --cached --quiet || (git commit -m "날씨 갱신" && git push)
+          git add data/*.json
+          git diff --cached --quiet || (git commit -m "날씨 갱신" && git pull --rebase && git push)
