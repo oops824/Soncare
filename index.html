@@ -41,8 +41,25 @@ main{padding-block:24px 48px}
 .grid{display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:860px){.grid{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}.stage{position:sticky;top:16px;align-self:start}}
 .stage{background:var(--card);border:1px solid var(--line);border-radius:28px;overflow:hidden}
-.fig{position:relative;aspect-ratio:4/5;max-height:620px;width:100%}
-.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.fig{position:relative;aspect-ratio:1/1;max-height:620px;width:100%}
+.fig{background:linear-gradient(#ffd59a,#fff4e2);touch-action:pan-y}
+.fig[data-sky=sun]{background:radial-gradient(circle at 82% 12%,#fff6c8 0,#ffe08a 9%,transparent 24%),linear-gradient(#ffd59a,#fff4e2)}
+.fig[data-sky=cloud]{background:linear-gradient(#e2d9df,#faf3ee)}
+.fig[data-sky=rain]{background:linear-gradient(#b9c9de,#eef1f6)}
+.fig[data-sky=snow]{background:linear-gradient(#d3dfec,#f6f9fc)}
+.fig .cv{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:pan-y}
+.fig .lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.lines path{fill:none;stroke:#d9583a;stroke-width:1.2}
+.lines circle{fill:#fff;stroke:#d9583a;stroke-width:1.6}
+.labels{position:absolute;inset:0;pointer-events:none}
+.lb{position:absolute;left:0;top:0;max-width:122px;background:rgba(255,255,255,.95);border:1px solid #efb39b;border-radius:8px;padding:3px 7px 4px;font-size:12px;line-height:1.3;color:#3a2a20;box-shadow:0 1px 3px rgba(80,40,20,.08)}
+.lb b{display:block;font-weight:700}
+.lb span{display:block;color:#8a6a58}
+.lb.baby{border-color:#f2c46a}
+.hint{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);font-size:12px;color:#7a6151;background:rgba(255,255,255,.7);border-radius:999px;padding:2px 10px;pointer-events:none;white-space:nowrap}
+.no3d{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;padding:16px;color:#3a2a20;text-align:center}
+.no3d span{background:#fff;border-radius:8px;padding:2px 8px;font-size:13px}
+@media(max-width:480px){.lb{max-width:100px;padding:2px 6px}.lb span{display:none}}
 .cap{padding:14px 20px 18px;border-top:1px solid var(--line)}
 .cap b{font-family:"Jua",sans-serif;font-weight:400;font-size:20px}
 .cap p{margin:2px 0 0;color:var(--soft);font-size:15px}
@@ -122,6 +139,8 @@ footer{color:var(--soft);font-size:13px;padding-block:20px 32px;border-top:1px s
   </div>
 </main>
 <footer class="band"><div class="wrap">날씨: 기상청 단기예보(공공데이터포털). <span id="src"></span> 체감온도는 기상청 기준으로, 기온 10℃ 이하·바람 1.3m/s 이상이면 겨울철 바람냉각식, 5~9월엔 습도를 반영한 여름철 식을 써요. 아이 컨디션과 실내 온도에 따라 한 겹씩 조절해 주세요.</div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="scene3d.js"></script>
 <script>
 {
 const CITIES={gwangyang:{name:'광양',lat:34.94,lon:127.70,base:7},gwangju:{name:'광주',lat:35.16,lon:126.85,base:5},gimhae:{name:'김해',lat:35.23,lon:128.89,base:8}};
@@ -185,7 +204,7 @@ const KID=[
  {min:20,top:['상의','얇은 긴팔 티','긴팔','면 싱글'],bottom:['하의','긴바지','발목','면 트윌'],shoes:['신발','운동화','—','캔버스'],acc:[],doll:{sleeve:'long',pants:'long',outer:'none',shoes:'sneaker',top:'#ffc36b',bottom:'#6f9fc9'}},
  {min:17,top:['상의','맨투맨','긴팔','면 쭈리(기모 없음)'],bottom:['하의','긴바지','발목','면·데님'],outer:['겉옷','얇은 바람막이','엉덩이 길이','나일론'],shoes:['신발','운동화','—','캔버스'],acc:[],doll:{sleeve:'long',pants:'long',outer:'wind',shoes:'sneaker',top:'#ffb38a',bottom:'#5d8fbd',outerC:'#7cc4a4'}},
  {min:12,top:['상의','긴팔 티 + 얇은 가디건','긴팔','면 + 아크릴 니트'],bottom:['하의','긴바지','발목','두꺼운 면·코듀로이'],outer:['겉옷','후드 점퍼','엉덩이 길이','폴리 겉감 + 면 안감'],shoes:['신발','운동화','—','캔버스'],acc:[],doll:{sleeve:'long',pants:'long',outer:'jacket',shoes:'sneaker',top:'#ffd9a0',bottom:'#a67c5b',outerC:'#f28b6b'}},
- {min:9,top:['상의','기모 맨투맨','긴팔','기모 면'],bottom:['하의','기모 바지','발목','기모 면'],outer:['겉옷','경량 패딩 점퍼','엉덩이 길이','나일론 + 경량 충전재'],shoes:['신발','운동화','—','합성피혁'],acc:[],doll:{sleeve:'long',pants:'long',outer:'pad',shoes:'sneaker',top:'#ffe08a',bottom:'#8c6a55',outerC:'#ff8f6b'}},
+ {min:9,top:['상의','기모 맨투맨','긴팔','기모 면'],bottom:['하의','기모 바지','발목','기모 면'],outer:['겉옷','경량 패딩 점퍼','엉덩이 길이','나일론 + 경량 충전재'],shoes:['신발','운동화','—','합성피혁'],acc:[],doll:{sleeve:'long',pants:'long',outer:'light',shoes:'sneaker',top:'#ffe08a',bottom:'#8c6a55',outerC:'#ff8f6b'}},
  {min:5,top:['상의','얇은 내복 + 기모 후드티','긴팔','면 내복 + 기모'],bottom:['하의','기모 바지','발목','기모·코듀로이'],outer:['겉옷','패딩 점퍼','엉덩이를 덮는 길이','덕다운·폴리 충전재'],shoes:['신발','털 안감 운동화','—','합성피혁 + 보아'],acc:[['소품','니트 모자','—','아크릴 니트'],['소품','장갑','—','니트']],doll:{sleeve:'long',pants:'long',outer:'pad',shoes:'sneaker',hat:'beanie',mitt:true,top:'#ffd27a',bottom:'#7a5a48',outerC:'#e9604a'}},
  {min:-99,top:['상의','내복 + 니트·기모 상의','긴팔','면 내복 + 울·기모'],bottom:['하의','기모 안감 바지','발목','플리스 안감'],outer:['겉옷','롱패딩','무릎 길이','구스·덕다운'],shoes:['신발','방한 부츠','발목','방수 겉감 + 털 안감'],acc:[['소품','털모자','—','니트 + 플리스'],['소품','목도리(넥워머)','—','플리스'],['소품','방한 장갑','—','방수 겉감 + 플리스']],doll:{sleeve:'long',pants:'long',outer:'long',shoes:'boots',hat:'beanie',scarf:true,mitt:true,top:'#ffd27a',bottom:'#6b4d3d',outerC:'#d9533f'}}
 ];
@@ -225,88 +244,15 @@ function outfit(seg){
   const btips=['돌 아기는 오래 앉아 있거나 안겨 있어서 같은 날씨에도 한 겹 더 입혀요. 목 뒤를 만져 땀이 나면 한 겹 벗겨 주세요.'];
   if(seg.wind>=4&&f<15)btips.push('바람이 있어 유모차 커버나 블랭킷으로 얼굴 쪽 바람을 막아 주세요.');
   const bi=BABY.indexOf(b);
-  const bdoll={sleeve:bi<2?'short':'long',legs:bi<1?'bare':'covered',suit:['#fff3c4','#ffe0d0','#ffd6e2','#d9ecff','#ffe7a8','#c9ead9','#ff9e86','#f08a6e'][bi],puffy:bi>=6,vest:bi===4,hat:bi<2?'sun':bi>=4?'knit':null,wet};
-  return {kid:rows,tips,baby:brows,btips,doll:k.doll,bdoll};
-}
-
-/* 그림: 추천 옷을 입은 7세 아이 */
-const PH={son:null,baby:null};
-['son','baby'].forEach(n=>{const im=new Image();im.onload=()=>{PH[n]=im.src;render()};im.src=`img/${n}.png`});
-function babyFig(b){
-  const skin='#f6d2b6';let s=`<ellipse cx="78" cy="462" rx="56" ry="8" fill="#e8a982" opacity=".5"/>`;
-  /* 다리(앉은 자세) */
-  s+=`<rect x="34" y="432" width="44" height="24" rx="12" fill="${b.legs==='bare'?skin:b.suit}"/><rect x="80" y="432" width="44" height="24" rx="12" fill="${b.legs==='bare'?skin:b.suit}"/>`;
-  s+=`<circle cx="32" cy="446" r="11" fill="${b.puffy?b.suit:'#fff'}"/><circle cx="126" cy="446" r="11" fill="${b.puffy?b.suit:'#fff'}"/>`;
-  /* 몸통 */
-  s+=`<path d="M40 444 Q36 384 79 378 Q122 384 118 444Z" fill="${b.suit}"/>`;
-  if(b.vest)s+=`<path d="M46 440 Q44 394 66 386 h26 Q114 394 112 440Z" fill="#f2b38f"/>`;
-  if(b.puffy)for(let y=398;y<440;y+=14)s+=`<path d="M44 ${y} h70" stroke="#000" stroke-opacity=".12" stroke-width="3"/>`;
-  else s+=`<circle cx="79" cy="402" r="3" fill="#fff"/><circle cx="79" cy="418" r="3" fill="#fff"/>`;
-  /* 팔 */
-  for(const x of [28,112]){s+=`<rect x="${x}" y="388" width="20" height="46" rx="10" fill="${skin}"/><rect x="${x}" y="388" width="20" height="${b.sleeve==='long'?44:18}" rx="10" fill="${b.puffy||b.vest?(b.vest?b.suit:b.suit):b.suit}"/><circle cx="${x+10}" cy="434" r="9" fill="${b.hat==='knit'&&b.puffy?'#5bb5a2':skin}"/>`}
-  /* 머리 */
-  if(PH.baby)s+=`<image href="${PH.baby}" x="32" y="300" width="94" height="109"/>`;
-  else s+=`<circle cx="79" cy="350" r="40" fill="${skin}"/><path d="M42 346 Q44 308 79 308 Q114 308 116 346 Q100 326 79 330 Q58 326 42 346Z" fill="#3d2a20"/><circle cx="66" cy="352" r="4" fill="#2b1d15"/><circle cx="92" cy="352" r="4" fill="#2b1d15"/><path d="M72 370 Q79 376 86 370" stroke="#2b1d15" stroke-width="3" fill="none" stroke-linecap="round"/>`;
-  if(b.hat==='knit')s+=`<path d="M34 324 Q34 282 79 282 Q124 282 124 324Z" fill="#ffb38a"/><rect x="32" y="316" width="94" height="12" rx="6" fill="#f28b6b"/><circle cx="79" cy="279" r="9" fill="#fff"/>`;
-  if(b.hat==='sun')s+=`<ellipse cx="79" cy="322" rx="56" ry="10" fill="#fff0c2"/><path d="M44 322 Q46 290 79 290 Q112 290 114 322Z" fill="#fff0c2"/>`;
-  return s;
-}
-function doll(p,wk,wind,bp){
-  const sky={sun:['#ffd59a','#fff4e2'],cloud:['#e7dde3','#faf3ee'],rain:['#bfcfe3','#eef1f6'],snow:['#d6e2ef','#f6f9fc']}[wk];
-  const skin='#f6c9a6',sk2='#eab18d';
-  let s=`<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs>`;
-  s+=`<rect width="400" height="500" fill="url(#sky)"/>`;
-  if(wk==='sun'){s+=`<g fill="#ffc23c"><circle cx="330" cy="80" r="36"/>${[...Array(10)].map((_,i)=>{const a=i*Math.PI/5;return `<rect x="326" y="22" width="8" height="18" rx="4" transform="rotate(${i*36} 330 80)"/>`}).join('')}</g>`}
-  const cloud=(x,y,c,sc=1)=>`<g fill="${c}" transform="translate(${x} ${y}) scale(${sc})"><circle cx="0" cy="0" r="22"/><circle cx="26" cy="-10" r="28"/><circle cx="56" cy="0" r="22"/><rect x="0" y="0" width="56" height="22"/></g>`;
-  if(wk!=='sun')s+=cloud(40,90,wk==='cloud'?'#fff':'#9fb2c8',1.1)+cloud(280,70,wk==='cloud'?'#f5eef0':'#8ea3bb',1);
-  else s+=cloud(50,110,'#fff',.8);
-  if(wk==='rain')s+=`<g class="rain" stroke="#6f8fb8" stroke-width="3" stroke-linecap="round">${[...Array(16)].map((_,i)=>{const x=20+i*24,y=140+(i*53%90);return `<line x1="${x}" y1="${y}" x2="${x-5}" y2="${y+16}"/>`}).join('')}</g>`;
-  if(wk==='snow')s+=`<g fill="#fff">${[...Array(18)].map((_,i)=>`<circle cx="${15+i*21}" cy="${130+(i*47%110)}" r="${3+i%3}"/>`).join('')}</g>`;
-  if(wind>=4)s+=`<g fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".8"><path d="M16 250 h60 q16 0 16 -12"/><path d="M10 280 h80 q14 0 14 12"/><path d="M300 300 h70"/></g>`;
-  s+=`<path d="M0 440 Q200 410 400 440 V500 H0Z" fill="#ffd6b5"/><ellipse cx="200" cy="462" rx="84" ry="10" fill="#e8a982" opacity=".5"/>`;
-  const oc=p.outerC||'#f28b6b',hasO=p.outer!=='none',rc='#ffc52e';
-  const ocol=p.outer==='rain'?rc:oc;
-  if(p.outer==='rain')s+=`<circle cx="200" cy="${PH.son?124:132}" r="${PH.son?78:64}" fill="${rc}"/>`;
-  /* 다리 */
-  s+=`<rect x="170" y="320" width="24" height="128" rx="10" fill="${skin}"/><rect x="206" y="320" width="24" height="128" rx="10" fill="${skin}"/>`;
-  if(p.pants==='long')s+=`<rect x="166" y="306" width="32" height="140" rx="10" fill="${p.bottom}"/><rect x="202" y="306" width="32" height="140" rx="10" fill="${p.bottom}"/>`;
-  s+=`<rect x="162" y="296" width="76" height="${p.pants==='long'?40:66}" rx="14" fill="${p.bottom}"/>`;
-  if(p.pants==='short')s+=`<rect x="166" y="320" width="32" height="44" rx="10" fill="${p.bottom}"/><rect x="202" y="320" width="32" height="44" rx="10" fill="${p.bottom}"/>`;
-  /* 신발 */
-  if(p.shoes==='boots')s+=`<rect x="164" y="398" width="36" height="62" rx="9" fill="${p.umb?'#ffb703':'#8a5a3c'}"/><rect x="200" y="398" width="36" height="62" rx="9" fill="${p.umb?'#ffb703':'#8a5a3c'}"/>${p.umb?'':'<rect x="164" y="398" width="36" height="10" rx="5" fill="#f3e3cf"/><rect x="200" y="398" width="36" height="10" rx="5" fill="#f3e3cf"/>'}`;
-  else if(p.shoes==='sandal')s+=`<rect x="162" y="452" width="38" height="8" rx="4" fill="#d9744f"/><rect x="200" y="452" width="38" height="8" rx="4" fill="#d9744f"/><path d="M170 440 h22 M208 440 h22" stroke="#d9744f" stroke-width="6" stroke-linecap="round"/>`;
-  else s+=`<path d="M164 440 h34 v12 a8 8 0 0 1 -8 8 h-30 a8 8 0 0 1 -6 -12 z" fill="#fff"/><path d="M236 440 h-34 v12 a8 8 0 0 0 8 8 h30 a8 8 0 0 0 6 -12 z" fill="#fff"/><rect x="156" y="455" width="44" height="6" rx="3" fill="#f2643f"/><rect x="200" y="455" width="44" height="6" rx="3" fill="#f2643f"/>`;
-  /* 몸통·팔 */
-  const arm=(x)=>{let a=`<rect x="${x}" y="196" width="26" height="126" rx="13" fill="${skin}"/>`;
-    a+=`<rect x="${x}" y="196" width="26" height="${p.sleeve==='long'?118:44}" rx="13" fill="${p.top}"/>`;
-    if(hasO)a+=`<rect x="${x-2}" y="194" width="30" height="${p.outer==='long'||p.outer==='pad'?122:118}" rx="14" fill="${ocol}"/>`;
-    a+=`<circle cx="${x+13}" cy="324" r="12" fill="${p.mitt?'#5bb5a2':skin}"/>`;return a};
-  s+=arm(122)+arm(252);
-  s+=`<rect x="148" y="188" width="104" height="${p.pants==='long'?126:122}" rx="26" fill="${p.top}"/>`;
-  if(hasO){
-    const bot={wind:332,jacket:334,pad:340,long:402,rain:382}[p.outer];
-    s+=`<path d="M146 214 q0 -26 30 -28 h18 v${bot-186} h-38 q-10 0 -10 -10z" fill="${ocol}"/><path d="M254 214 q0 -26 -30 -28 h-18 v${bot-186} h38 q10 0 10 -10z" fill="${ocol}"/>`;
-    if(p.outer==='pad'||p.outer==='long'){for(let y=222;y<bot-8;y+=24)s+=`<path d="M150 ${y} h42 M208 ${y} h42 M122 ${y} h28 M252 ${y} h28" stroke="#000" stroke-opacity=".12" stroke-width="3"/>`}
-    if(p.outer==='jacket')s+=`<path d="M160 260 h22 M218 260 h22" stroke="#000" stroke-opacity=".15" stroke-width="3"/>`;
-    if(p.outer==='rain')s+=`<circle cx="186" cy="230" r="4" fill="#fff"/><circle cx="186" cy="270" r="4" fill="#fff"/><circle cx="186" cy="310" r="4" fill="#fff"/>`;
-  }
-  /* 머리 */
-  if(PH.son)s+=`<rect x="188" y="170" width="24" height="26" fill="${sk2}"/><image href="${PH.son}" x="134" y="60" width="132" height="137"/>`;
-  else{
-  s+=`<rect x="188" y="172" width="24" height="24" fill="${sk2}"/><circle cx="200" cy="134" r="52" fill="${skin}"/>`;
-  s+=`<path d="M148 136 Q146 80 200 80 Q254 80 252 136 Q246 104 214 102 Q206 116 186 110 Q160 108 148 136Z" fill="#5a3a28"/>`;
-  s+=`<circle cx="182" cy="140" r="5" fill="#3b2a20"/><circle cx="218" cy="140" r="5" fill="#3b2a20"/><ellipse cx="170" cy="158" rx="9" ry="6" fill="#ff8f8f" opacity=".45"/><ellipse cx="230" cy="158" rx="9" ry="6" fill="#ff8f8f" opacity=".45"/><path d="M188 160 Q200 172 212 160" stroke="#3b2a20" stroke-width="4" fill="none" stroke-linecap="round"/>`;
-  }
-  s+=`<g${PH.son?' transform="translate(200 100) scale(1.24 1.05) translate(-200 -112)"':''}>`;
-  if(p.outer==='rain')s+=`<path d="M138 140 Q138 66 200 66 Q262 66 262 140" fill="none" stroke="${rc}" stroke-width="14"/>`;
-  if(p.hat==='sun')s+=`<ellipse cx="200" cy="96" rx="80" ry="14" fill="#fff0c2"/><path d="M156 96 Q158 56 200 56 Q242 56 244 96Z" fill="#fff0c2"/><rect x="157" y="84" width="86" height="8" fill="#ff9f7a"/>`;
-  if(p.hat==='cap')s+=`<path d="M150 104 Q152 64 200 64 Q248 64 250 104Z" fill="#ff7a59"/><path d="M200 100 h76 q6 0 2 6 q-30 10 -78 4z" fill="#e9604a"/>`;
-  if(p.hat==='beanie')s+=`<path d="M146 112 Q146 62 200 62 Q254 62 254 112Z" fill="#7cc4a4"/><rect x="144" y="100" width="112" height="18" rx="9" fill="#5bb5a2"/><circle cx="200" cy="58" r="13" fill="#fff"/>`;
-  s+=`</g>`;
-  if(p.scarf)s+=`<rect x="164" y="182" width="72" height="20" rx="10" fill="#ffcf4d"/><rect x="208" y="194" width="18" height="52" rx="6" fill="#ffcf4d"/>`;
-  if(p.umb)s+=`<path d="M265 324 L300 110" stroke="#6b4330" stroke-width="5"/><path d="M200 116 Q300 10 400 116 Q375 100 350 116 Q325 100 300 116 Q275 100 250 116 Q225 100 200 116Z" fill="#ff7a59"/><path d="M300 30 Q280 70 250 116 M300 30 Q320 70 350 116" stroke="#fff" stroke-opacity=".5" stroke-width="3" fill="none"/>`;
-  if(bp)s+=babyFig(bp);
-  return `<svg viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" role="img" aria-label="추천 옷을 입은 7세 아이와 돌 아기 그림">${s}</svg>`;
+  const tn=k.top[1];k.doll.topStyle=/후드/.test(tn)?'hoodie':/맨투맨/.test(tn)?'sweat':/가디건|니트/.test(tn)?'knit':/반팔|민소매/.test(tn)?'tee':'longtee';
+  const hasOuter=rows.some(r=>r[0]==='겉옷'),hasRain=rows.some(r=>r[0]==='비옷');
+  const kkey=r=>{const [pt,n]=r;if(pt==='비옷')return 'rain';if(pt==='겉옷')return hasRain?'inner':'outer';if(pt==='상의')return 'top';if(pt==='하의')return 'bottom';if(pt==='신발')return 'shoes';if(/우산/.test(n))return 'umb';if(/목도리|넥워머/.test(n))return 'scarf';if(/장갑/.test(n))return 'mitt';if(/모자/.test(n))return 'hat';return null};
+  const kidLabels=rows.map(r=>({k:kkey(r),t:(r[0]==='상의'&&(hasOuter||hasRain)?'속: ':r[0]==='겉옷'&&hasRain?'안에: ':'')+r[1],m:r[3]})).filter(l=>l.k);
+  const bOuter=brows.some(r=>r[0]==='겉옷'),suitFull=brows.some(r=>r[0]==='겉옷'&&/전신/.test(r[2]));
+  const bkey=r=>{const [pt,n]=r;if(pt==='겉옷')return 'outer';if(pt==='상의')return bOuter?'top':'outer';if(pt==='하의')return suitFull?null:'bottom';if(pt==='발')return 'feet';if(pt==='소품'&&/모자|방한모/.test(n))return 'hat';return null};
+  const babyLabels=brows.map(r=>({k:bkey(r),t:(r[0]==='상의'&&bOuter?'속: ':'')+r[1].replace(/ \+ (유모차|벙어리|털).*$/,''),m:r[3]})).filter(l=>l.k);
+  const bdoll={bi,hat:bi<2?'sun':bi===4?'cap':bi>=5?'knit':null,wet};
+  return {kid:rows,tips,baby:brows,btips,doll:k.doll,bdoll,kidLabels,babyLabels};
 }
 
 function icon(k){
@@ -358,7 +304,7 @@ function render(){
   $('detail').innerHTML=`<div class="wx"><span>${sel.range}</span><span>${KNAME[sel.kind]}</span><span>기온 ${r1(sel.tmin)}~${r1(sel.tmax)}℃</span><span>체감 ${r1(sel.fmin)}℃부터</span><span>바람 최대 ${sel.wind.toFixed(1)}m/s</span><span>강수확률 ${sel.pp}%</span></div>
   <div class="who"><h4><i></i>7세 아이</h4>${table(o.kid)}${o.tips.map(t=>`<p class="tip">${esc(t)}</p>`).join('')}</div>
   <div class="who baby"><h4><i></i>돌 아기</h4>${table(o.baby)}${o.btips.map(t=>`<p class="tip">${esc(t)}</p>`).join('')}</div>`;
-  $('fig').innerHTML=doll(o.doll,sel.kind,sel.wind,o.bdoll);
+  window.Soncare3D.update($('fig'),{kid:o.doll,baby:o.bdoll,kidLabels:o.kidLabels,babyLabels:o.babyLabels,kind:sel.kind,wind:sel.wind});
   const ot=o.kid.find(r=>r[0]==='비옷')||o.kid.find(r=>r[0]==='겉옷');
   $('capT').textContent=`${sel.name} ${sel.range}, 체감 ${r1(sel.fmin)}℃`;
   const bo=o.baby.find(r=>r[0]==='겉옷')||o.baby[0];
