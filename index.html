@@ -39,6 +39,7 @@ h1{font-size:clamp(34px,5vw,48px);margin:0;color:#3a1f10;word-break:keep-all}
 .glance svg{width:34px;height:34px;flex:none}
 .glance b{font-family:"Jua",sans-serif;font-weight:400;font-size:15px;display:block;line-height:1.1}
 .glance small{font-size:13px;color:#5a3522;display:block;line-height:1.2}
+.glance .pq{color:#2f5f9e;font-weight:700}
 .glance .ar{color:#c4704f;font-size:14px}
 @media(max-width:480px){.glance{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.glance .ar{display:none}.glance .dl{grid-column:1/-1}.glance button{flex-direction:column;gap:2px;padding:6px 4px;text-align:center}.glance svg{width:30px;height:30px}.glance small{font-size:12px}}
 .pick{display:flex;flex-wrap:wrap;gap:10px}
@@ -128,6 +129,7 @@ h3{font-size:21px;margin:22px 0 10px}
 .h .t{font-family:"Jua",sans-serif;font-size:15px}
 .h svg{width:30px;height:30px;display:block;margin:2px auto}
 .h .f{font-family:"Jua",sans-serif;font-size:18px;color:var(--coral)}
+.h .pq{color:#2f5f9e;font-weight:700;font-size:13px}
 .tabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin-top:6px}
 .tabs button.soc{border-style:dashed;border-color:#7cc4a4}.tabs button.soc[aria-selected=true]{border-style:solid;border-color:#3f9e78;background:#e6f6ee}
 .tabs button{font:inherit;text-align:left;background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:18px;padding:10px 14px;cursor:pointer;min-height:44px}
@@ -388,7 +390,15 @@ function segStats(hrs,seg){
   const a=hrs.filter(x=>seg.hrs.includes(x.h));
   const ks=a.map(x=>kind(x.sky,x.pty));
   const kd=ks.includes('snow')?'snow':ks.includes('rain')?'rain':ks.filter(k=>k==='cloud').length*2>ks.length?'cloud':'sun';
-  return {fmin:Math.min(...a.map(x=>x.f)),fmax:Math.max(...a.map(x=>x.f)),tmin:Math.min(...a.map(x=>x.t)),tmax:Math.max(...a.map(x=>x.t)),wind:Math.max(...a.map(x=>x.v)),pp:Math.max(...a.map(x=>x.pop)),kind:kd};
+  return {fmin:Math.min(...a.map(x=>x.f)),fmax:Math.max(...a.map(x=>x.f)),tmin:Math.min(...a.map(x=>x.t)),tmax:Math.max(...a.map(x=>x.t)),wind:Math.max(...a.map(x=>x.v)),pp:Math.max(...a.map(x=>x.pop)),kind:kd,rain:a.reduce((t,x)=>t+(x.pcp||0),0),rainMax:Math.max(0,...a.map(x=>x.pcp||0)),snow:a.reduce((t,x)=>t+(x.sno||0),0),snowMax:Math.max(0,...a.map(x=>x.sno||0))};
+}
+/* 기상청 강수 강도: 시간당 3mm 미만 약한 비, 15mm 미만 보통 비, 그 이상 강한 비 / 눈은 1cm·5cm 기준 */
+const amt=(n,u)=>n<1?`1${u} 미만`:`약 ${Math.round(n)}${u}`;
+function precip(s){
+  const out=[];
+  if(s.snow>0)out.push(`${s.snowMax>=5?'많은 눈':s.snowMax>=1?'보통 눈':'약한 눈'} ${amt(s.snow,'cm')}`);
+  if(s.rain>0)out.push(`${s.rainMax>=15?'강한 비':s.rainMax>=3?'보통 비':'약한 비'} ${amt(s.rain,'mm')}`);
+  return out.join(' · ');
 }
 const table=rows=>`<div class="scroll"><table class="stack"><thead><tr><th>부위</th><th>종류</th><th>길이</th><th>재질</th></tr></thead><tbody>${rows.map(r=>`<tr><td data-l="부위">${esc(r[0])}</td><td data-l="종류">${esc(r[1])}</td><td data-l="길이">${esc(r[2])}</td><td data-l="재질">${esc(r[3])}</td></tr>`).join('')}</tbody></table></div>`;
 
@@ -472,7 +482,7 @@ function render(){
   let msg=`${cold.name}(${cold.range})이 가장 쌀쌀해요. `;
   msg+=outer0?`${jo(outer0[1],'을','를')} 입혀 보내고`:`${o0.kid[0][1]} 차림으로 보내고`;
   msg+=outer0&&(!outer1||outer1[1]!==outer0[1])?`, ${warm.name}엔 ${outer1?jo(outer1[1],'으로','로')+' 가볍게':'겉옷을 벗겨도'} 괜찮아요.`:', 하루 종일 같은 차림이면 돼요.';
-  if(wet)msg+=` ${wet.name}에 ${KNAME[wet.kind]} 소식이 있어 우산과 장화를 챙겨 주세요.`;
+  if(wet)msg+=` ${wet.name}에 ${KNAME[wet.kind]} 소식${precip(wet)?`(${precip(wet)})`:''}이 있어 우산과 장화를 챙겨 주세요.`;
   $('sumP').textContent=msg;
   const avgW=hrs.reduce((a,x)=>a+x.v,0)/hrs.length;
   $('kpis').innerHTML=[['가장 낮은 체감',r1(fmin)+'℃'],['가장 높은 기온',r1(Math.max(...hrs.map(x=>x.t)))+'℃'],['평균 바람',avgW.toFixed(1)+'m/s'],['최대 강수확률',Math.max(...hrs.map(x=>x.pop))+'%']].map(k=>`<div class="kpi"><span>${k[0]}</span><b class="num">${k[1]}</b></div>`).join('');
@@ -480,12 +490,12 @@ function render(){
   const tabsSegs=soc?[...segs,{k:'soccer',name:'⚽ 축구 후',range:SOCCER.hour+'시',hrs:[SOCCER.hour],...segStats(hrs,{hrs:[SOCCER.hour]})}]:segs;
   if(st.seg>=tabsSegs.length)st.seg=segs.length-1;
   if(soc){const so=outfit(tabsSegs[3]),oo=so.kid.find(r=>r[0]==='겉옷');$('sumP').textContent+=` ${'일월화수목금토'[dow(st.day)]}요일이라 18시 축구 끝나고는 체감 ${r1(tabsSegs[3].fmin)}℃예요. 젖은 반팔은 갈아입히고${oo?' '+jo(oo[1].replace(/\(.*\)/,''),'을','를')+' 챙겨 주세요.':' 마른 티만 챙기면 돼요.'}`}
-  $('glance').innerHTML=`<span class="dl">${st.day?'내일':'오늘'} ${city} 날씨</span>`+segs.map((s,i)=>`${i?'<span class="ar" aria-hidden="true">›</span>':''}<button data-s="${i}" aria-pressed="${i===st.seg}" title="${s.name} ${s.range} 옷차림 보기">${icon(s.kind)}<span><b>${s.name} ${KNAME[s.kind]}</b><small>${r1(s.tmax)}° · 체감 ${r1(s.fmin)}°</small>${s.pp>=40?`<small>비 올 확률 ${s.pp}%</small>`:''}</span></button>`).join('');
+  $('glance').innerHTML=`<span class="dl">${st.day?'내일':'오늘'} ${city} 날씨</span>`+segs.map((s,i)=>`${i?'<span class="ar" aria-hidden="true">›</span>':''}<button data-s="${i}" aria-pressed="${i===st.seg}" title="${s.name} ${s.range} 옷차림 보기">${icon(s.kind)}<span><b>${s.name} ${KNAME[s.kind]}</b><small>${r1(s.tmax)}° · 체감 ${r1(s.fmin)}°</small>${precip(s)?`<small class="pq">${precip(s)} (${s.pp}%)</small>`:s.pp>=40?`<small>비 올 확률 ${s.pp}%</small>`:''}</span></button>`).join('');
   const sel=tabsSegs[st.seg];
-  $('hours').innerHTML=hrs.map(x=>`<div class="h${sel.hrs.includes(x.h)?' on':''}"><div class="t">${x.h}시</div>${icon(kind(x.sky,x.pty))}<div class="f">${r1(x.f)}°</div><div>기온 ${r1(x.t)}°</div><div>${x.v.toFixed(1)}m/s</div></div>`).join('');
+  $('hours').innerHTML=hrs.map(x=>`<div class="h${sel.hrs.includes(x.h)?' on':''}"><div class="t">${x.h}시</div>${icon(kind(x.sky,x.pty))}<div class="f">${r1(x.f)}°</div>${x.sno?`<div class="pq">❄ ${x.sno<1?'1cm 미만':x.sno+'cm'}</div>`:x.pcp?`<div class="pq">${x.pcp<1?'1mm 미만':x.pcp+'mm'}</div>`:''}<div>기온 ${r1(x.t)}°</div><div>${x.v.toFixed(1)}m/s</div></div>`).join('');
   $('tabs').innerHTML=tabsSegs.map((s,i)=>`<button role="tab" aria-selected="${i===st.seg}" data-s="${i}"${s.k==='soccer'?' class="soc"':''}><b>${s.name} ${KNAME[s.kind]}</b><small>${s.range} · 체감 ${r1(s.fmin)}~${r1(s.fmax)}℃</small></button>`).join('');
   const o=outfit(sel);
-  $('detail').innerHTML=`<div class="wx"><span>${sel.range}</span><span>${KNAME[sel.kind]}</span><span>기온 ${r1(sel.tmin)}~${r1(sel.tmax)}℃</span><span>체감 ${r1(sel.fmin)}℃부터</span><span>바람 최대 ${sel.wind.toFixed(1)}m/s</span><span>강수확률 ${sel.pp}%</span></div>
+  $('detail').innerHTML=`<div class="wx"><span>${sel.range}</span><span>${KNAME[sel.kind]}</span><span>기온 ${r1(sel.tmin)}~${r1(sel.tmax)}℃</span><span>체감 ${r1(sel.fmin)}℃부터</span><span>바람 최대 ${sel.wind.toFixed(1)}m/s</span><span>강수확률 ${sel.pp}%</span>${precip(sel)?`<span>${precip(sel)}</span>`:''}</div>
   <div class="who"><h4><i></i>7세 아이</h4>${table(o.kid)}${o.tips.map(t=>`<p class="tip">${esc(t)}</p>`).join('')}</div>
   <div class="who baby"><h4><i></i>돌 아기</h4>${table(o.baby)}${o.btips.map(t=>`<p class="tip">${esc(t)}</p>`).join('')}</div>`;
   renderCare();

@@ -57,6 +57,14 @@ async function fetchFcst(nx, ny, base) {
   }
 }
 
+// 강수량·적설 글자값 → 숫자: '강수없음'/'적설없음'→0, '1mm 미만'→0.5, '30.0~50.0mm'→30, '50.0mm 이상'→50
+function amount(v) {
+  if (v == null || /없음/.test(v)) return 0;
+  if (/미만/.test(v)) return 0.5;
+  const n = parseFloat(String(v).replace(/[^0-9.~]/g, '').split('~')[0]);
+  return Number.isFinite(n) ? n : 0;
+}
+
 // 항목들을 {날짜: {시: {...}}}로 묶기
 function group(items, into) {
   for (const it of items) {
@@ -71,6 +79,8 @@ function group(items, into) {
       case 'PTY': row.pty = +v; break;        // 강수형태
       case 'POP': row.pop = +v; break;        // 강수확률(%)
       case 'REH': row.reh = +v; break;        // 습도(%)
+      case 'PCP': { const n = amount(v); if (n) row.pcp = n; break; } // 1시간 강수량(mm)
+      case 'SNO': { const n = amount(v); if (n) row.sno = n; break; } // 1시간 신적설(cm)
     }
   }
 }
