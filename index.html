@@ -31,6 +31,16 @@ h1,h2,h3,.num{font-family:"Jua","Gowun Dodum",sans-serif;font-weight:400;letter-
 .head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
 h1{font-size:clamp(34px,5vw,48px);margin:0;color:#3a1f10;word-break:keep-all}
 .sub{margin:4px 0 0;color:#5a3522;word-break:keep-all}
+.glance{display:flex;align-items:center;gap:6px;margin-top:12px;flex-wrap:wrap}
+.glance:empty{display:none}
+.glance .dl{font-family:"Jua",sans-serif;color:#5a3522;font-size:15px;margin-right:2px}
+.glance button{display:flex;align-items:center;gap:6px;font:inherit;color:#3a1f10;background:rgba(255,255,255,.72);border:2px solid transparent;border-radius:16px;padding:5px 12px 5px 6px;cursor:pointer;min-height:44px;text-align:left}
+.glance button[aria-pressed=true]{border-color:var(--coral);background:#fff}
+.glance svg{width:34px;height:34px;flex:none}
+.glance b{font-family:"Jua",sans-serif;font-weight:400;font-size:15px;display:block;line-height:1.1}
+.glance small{font-size:13px;color:#5a3522;display:block;line-height:1.2}
+.glance .ar{color:#c4704f;font-size:14px}
+@media(max-width:480px){.glance{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.glance .ar{display:none}.glance .dl{grid-column:1/-1}.glance button{flex-direction:column;gap:2px;padding:6px 4px;text-align:center}.glance svg{width:30px;height:30px}.glance small{font-size:12px}}
 .pick{display:flex;flex-wrap:wrap;gap:10px}
 .seg{display:inline-flex;background:#fff7f0;border-radius:999px;padding:4px;gap:2px;box-shadow:0 1px 0 #e89b72 inset}
 .seg button{font:inherit;font-family:"Jua",sans-serif;font-size:16px;border:0;background:none;color:#6b4330;padding:8px 16px;min-height:40px;border-radius:999px;cursor:pointer}
@@ -148,6 +158,7 @@ footer{color:var(--soft);font-size:13px;padding-block:20px 32px;border-top:1px s
     <div>
       <h1>Soncare 우리 아이 하루 챙김</h1>
       <p class="sub">7세 아이와 돌 아기를 위한 날씨별 옷차림 · 미세먼지 · 기상특보 · 야간·휴일 진료</p>
+      <div class="glance" id="glance" aria-label="시간대별 날씨 한눈에"></div>
     </div>
     <div class="pick">
       <div class="seg" id="cities" role="group" aria-label="지역"></div>
@@ -469,6 +480,7 @@ function render(){
   const tabsSegs=soc?[...segs,{k:'soccer',name:'⚽ 축구 후',range:SOCCER.hour+'시',hrs:[SOCCER.hour],...segStats(hrs,{hrs:[SOCCER.hour]})}]:segs;
   if(st.seg>=tabsSegs.length)st.seg=segs.length-1;
   if(soc){const so=outfit(tabsSegs[3]),oo=so.kid.find(r=>r[0]==='겉옷');$('sumP').textContent+=` ${'일월화수목금토'[dow(st.day)]}요일이라 18시 축구 끝나고는 체감 ${r1(tabsSegs[3].fmin)}℃예요. 젖은 반팔은 갈아입히고${oo?' '+jo(oo[1].replace(/\(.*\)/,''),'을','를')+' 챙겨 주세요.':' 마른 티만 챙기면 돼요.'}`}
+  $('glance').innerHTML=`<span class="dl">${st.day?'내일':'오늘'} ${city} 날씨</span>`+segs.map((s,i)=>`${i?'<span class="ar" aria-hidden="true">›</span>':''}<button data-s="${i}" aria-pressed="${i===st.seg}" title="${s.name} ${s.range} 옷차림 보기">${icon(s.kind)}<span><b>${s.name} ${KNAME[s.kind]}</b><small>${r1(s.tmax)}° · 체감 ${r1(s.fmin)}°</small>${s.pp>=40?`<small>비 올 확률 ${s.pp}%</small>`:''}</span></button>`).join('');
   const sel=tabsSegs[st.seg];
   $('hours').innerHTML=hrs.map(x=>`<div class="h${sel.hrs.includes(x.h)?' on':''}"><div class="t">${x.h}시</div>${icon(kind(x.sky,x.pty))}<div class="f">${r1(x.f)}°</div><div>기온 ${r1(x.t)}°</div><div>${x.v.toFixed(1)}m/s</div></div>`).join('');
   $('tabs').innerHTML=tabsSegs.map((s,i)=>`<button role="tab" aria-selected="${i===st.seg}" data-s="${i}"${s.k==='soccer'?' class="soc"':''}><b>${s.name} ${KNAME[s.kind]}</b><small>${s.range} · 체감 ${r1(s.fmin)}~${r1(s.fmax)}℃</small></button>`).join('');
